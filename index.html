@@ -719,7 +719,9 @@ try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=fillVoices}catch
 $('voiceSel').onchange=e=>{voicePref=e.target.value;store.set('voice',voicePref);speak('Hello! Let\'s practise our spellings.')};
 $('testVoice').onclick=()=>speak('Hello! Let\'s practise our spellings. Because. I smiled because I was happy.');
 $('rateIn').oninput=e=>{rate=+e.target.value;$('rateOut').textContent=Math.round(rate*100)+'%';store.set('rate',rate)};
-document.addEventListener('pointerdown',function un(){actx();try{if(window.speechSynthesis){speechSynthesis.resume()}}catch(e){}document.removeEventListener('pointerdown',un)},true);
+try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+let unlocked=false;function unlockAudio(){if(unlocked)return;const c=actx();if(c){try{const b=c.createBuffer(1,1,22050),src=c.createBufferSource();src.buffer=b;src.connect(c.destination);src.start(0)}catch(e){}if(c.state==='running')unlocked=true}}
+['touchend','click','keydown'].forEach(ev=>document.addEventListener(ev,unlockAudio,{capture:true,passive:true}));
 $('soundCheck').onclick=()=>{beep(660,.15);beep(880,.15,.18);speak('Sound check. Can you hear me?');const c=actx(),n=voices().length;
   $('soundOut').textContent=`Sound effects: ${c?c.state:'not supported'}. Voices found: ${n}${n?'':' (none yet, try again in a moment)'}. Speech: ${window.speechSynthesis?'supported':'not supported'}.`};
 render();
