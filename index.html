@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Squishy Spelling Block Quest</title>
+<meta name="claude:search" content="A spelling practice game for young children set in a blocky pixel world. For each word the child looks and listens, writes it on paper, then types it from memory; a correct spelling unlocks a mini-game and a collectable squishy toy before the next level. A parent panel lets you type in each week's spelling list. Similar to look-say-cover-write-check practice with a game reward.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--sky:#8fd3ff;--sky2:#c9ecff;--grass:#5fb33a;--grass2:#4a9a2c;--dirt:#9a6234;--dirt2:#7a4a24;--stone:#8d8f96;--stone2:#6f7178;--ink:#24180f;--card:#fffaf2;--pink:#ff6fae;--gold:#ffc82e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:linear-gradient(var(--sky),var(--sky2) 60%,var(--sky2));color:var(--ink);font:600 17px/1.5 Nunito,system-ui,sans-serif;min-height:100vh;overflow-x:clip}
+h1,h2,.px{font-family:"Press Start 2P",monospace;font-weight:400;line-height:1.3}
+button{font:800 17px Nunito,system-ui,sans-serif;min-height:48px;padding:10px 20px;border:0;border-radius:6px;cursor:pointer;color:#fff;background:var(--grass);box-shadow:inset 0 -6px 0 var(--grass2);transition:transform .1s}
+button:active{transform:translateY(3px)}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:4px solid var(--pink);outline-offset:3px}
+button.alt{background:#fff;color:var(--ink);box-shadow:inset 0 -5px 0 #d8cbb8}button.pink{background:var(--pink);box-shadow:inset 0 -6px 0 #d94c8c}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;max-width:1000px;margin:0 auto;padding:18px 16px 8px}
+header h1{font-size:clamp(16px,3.6vw,26px);margin:0;color:#fff;text-shadow:3px 3px 0 var(--dirt2)}
+.hud{display:flex;gap:10px;align-items:center}
+.count{background:#fff;border-radius:6px;padding:6px 12px;display:flex;align-items:center;gap:6px;font-weight:900;box-shadow:inset 0 -4px 0 #d8cbb8}
+.count svg{width:30px;height:30px}
+</style>
+<header>
+  <h1>Squishy Spelling<br>Block Quest</h1>
+  <div class="hud">
+    <div class="count" title="Squishies collected"><span id="hudSq"></span><span id="hudN">0</span></div>
+    <button class="pink" id="testBtn">Spelling test</button>
+    <button class="alt" id="parentBtn">Grown-ups</button>
+  </div>
+</header>
+
+<style>
+.map{max-width:1000px;margin:0 auto;padding:6px 16px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}
+.lvl{width:38px;height:38px;display:grid;place-items:center;font:12px "Press Start 2P",monospace;color:#fff;border-radius:3px;text-shadow:1px 1px 0 #0008;position:relative;opacity:.42}
+.lvl.done{opacity:1}.lvl.done::after{content:"\2713";position:absolute;right:-5px;top:-7px;width:17px;height:17px;border-radius:50%;background:#fff;color:#2a8a1a;font:900 12px/17px Nunito,sans-serif;text-align:center;text-shadow:none;box-shadow:0 0 0 2px var(--ink)}
+.lvl.now{opacity:1;outline:3px solid #fff;outline-offset:2px;animation:bob 1s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateY(-6px)}}
+.map .flag{font-size:13px;font-weight:900;color:var(--dirt2);margin-left:6px;align-self:center}
+.map{flex-direction:column;align-items:stretch;gap:10px}
+.lvrow,.wdrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lvb{min-width:0;display:flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;border-radius:8px;background:#ffffffaa;font-weight:900;font-size:14px;opacity:.55}
+.lvb.done,.lvb.now{opacity:1}.lvb.now{background:#fff;outline:3px solid var(--pink)}
+.lvb .lvl{opacity:1;width:34px;height:34px;animation:none;outline:0}
+.wdrow .cap{font-weight:900;color:#fff;text-shadow:2px 2px 0 var(--dirt2);margin-right:4px}
+.bigwrap{position:relative;display:block;width:100%}
+.bigwrap .crown{position:absolute;top:0;left:28%;width:44%;z-index:1}
+.bigrow{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px;background:linear-gradient(#ffe680,#ffc82e);border-radius:8px;padding:12px;margin-bottom:12px;box-shadow:inset 0 -8px 0 #d9a10e}
+.bigrow .slot{background:#ffffff66;color:var(--ink);font-size:13px;aspect-ratio:auto}
+.bigrow .slot svg{width:100%}
+</style>
+<nav class="map" id="map" aria-label="Levels"></nav>
+
+<style>
+main{max-width:1000px;margin:0 auto;padding:0 16px 24px}
+.stage{background:var(--card);border-radius:10px;border:6px solid var(--dirt2);box-shadow:0 8px 0 var(--dirt2);padding:clamp(18px,4vw,36px);min-height:420px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:18px;position:relative;overflow:hidden}
+.stage::before{content:"";position:absolute;left:0;right:0;bottom:0;height:22px;background:linear-gradient(var(--grass) 0 8px,var(--dirt) 8px)}
+.step{font:11px "Press Start 2P",monospace;color:var(--dirt2);letter-spacing:.5px}
+.stage h2{font-size:clamp(16px,3.4vw,24px);margin:0}
+.stage p{margin:0;max-width:34em;font-size:clamp(17px,2.4vw,20px)}
+.tiles{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:6px 0}
+.tile{width:clamp(38px,8vw,64px);height:clamp(48px,10vw,76px);display:grid;place-items:center;font:900 clamp(28px,6vw,48px) Nunito,sans-serif;background:#fff;border-radius:6px;box-shadow:inset 0 -6px 0 #e4d6c2,0 0 0 3px var(--ink);animation:pop .35s backwards}
+.tile.cover{background:var(--stone);color:#fff;box-shadow:inset 0 -6px 0 var(--stone2),inset 4px 4px 0 #a4a6ad,0 0 0 3px var(--ink)}
+.tile.ok{background:#c6f2a8}.tile.bad{background:#ffc2c2}.tile.miss{background:#ffe7a3}
+@keyframes pop{from{transform:scale(.3);opacity:0}}
+.row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.speak{display:inline-flex;gap:8px;align-items:center;background:#3b8fd9;box-shadow:inset 0 -6px 0 #2a6fae}
+.speak svg{width:22px;height:22px}
+.paper{display:flex;gap:16px;align-items:center;background:#fff;border:3px dashed #c9b79c;border-radius:8px;padding:14px 18px;text-align:left}
+.paper svg{width:70px;height:70px;flex:none}
+.typein{font:900 clamp(28px,6vw,44px) Nunito,sans-serif;text-align:center;width:min(100%,460px);padding:10px 14px;border:4px solid var(--ink);border-radius:8px;background:#fff;color:var(--ink);letter-spacing:3px}
+.hint{font-size:14px;color:#7a6a58}
+#g svg{display:block;width:100%;height:auto}
+.tile.hot{background:#ffd34d;animation:pop .35s backwards,glow 1s ease-in-out infinite alternate}
+@keyframes glow{to{box-shadow:inset 0 -6px 0 #e0a800,0 0 0 3px var(--ink),0 0 16px 4px #ffd34d}}
+input.tile{border:0;padding:0;text-align:center;color:var(--ink);background:#fff8d6}
+.trick{background:#eaf6ff;border:3px solid #3b8fd9;border-radius:8px;padding:10px 14px;max-width:34em}
+.buddy{display:flex;gap:14px;align-items:center;max-width:34em;text-align:left}
+.bsq{width:90px;flex:none;animation:wobble 1s ease-in-out infinite alternate}
+.bubble{background:#fff;border:4px solid var(--ink);border-radius:14px;padding:10px 14px;position:relative;font-size:18px}
+.bubble::before{content:"";position:absolute;left:-14px;top:22px;border:10px solid transparent;border-right-color:var(--ink)}
+.spk{position:relative;display:block;width:100%}
+.spk::before,.spk::after{content:"\2726";position:absolute;color:#ffc82e;font-size:22px;text-shadow:0 0 6px #fff;animation:tw 1s ease-in-out infinite alternate}
+.spk::before{top:-4px;left:0}.spk::after{bottom:4px;right:0;animation-delay:.5s}
+@keyframes tw{from{opacity:.3;transform:scale(.7)}to{opacity:1;transform:scale(1.2)}}
+.big{width:150px;height:150px;animation:wobble 1.2s ease-in-out infinite alternate}
+@keyframes wobble{from{transform:scale(1,1)}to{transform:scale(1.08,.92) translateY(6px)}}
+</style>
+<main>
+  <section class="stage" id="stage" aria-live="polite"></section>
+</main>
+
+<style>
+.shelf{max-width:1000px;margin:0 auto;padding:0 16px 40px}
+.shelf h2{font-size:14px;color:#fff;text-shadow:2px 2px 0 var(--dirt2);margin:8px 0 12px}
+.shelfrow{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:10px;background:var(--dirt);border-top:12px solid var(--grass);border-radius:6px;padding:12px;box-shadow:inset 0 -8px 0 var(--dirt2)}
+.slot{background:#ffffff22;border-radius:6px;aspect-ratio:1;display:grid;place-items:center;font-size:12px;color:#fff;font-weight:800;text-align:center;padding:4px}
+.slot svg{width:70%;height:auto}
+.empty{grid-column:1/-1;color:#fff;padding:12px}
+.note{font-size:13px;color:#4c5a66;max-width:1000px;margin:0 auto;padding:0 16px 30px}
+</style>
+<section class="shelf">
+  <div id="bigBox"><h2>Big squishies</h2><div class="bigrow" id="bigShelf"></div></div>
+  <h2>My squishy collection</h2>
+  <div class="shelfrow" id="shelf"></div>
+</section>
+<p class="note">Starts with the 64 Year 2 common exception words. Grown-ups can add a new list for each week, and every list is split into levels of 8 words with a big squishy at the end of each level. Use Spelling test to practise for the real thing.</p>
+
+<style>
+.overlay{position:fixed;inset:0;background:#24180fcc;display:none;place-items:center;padding:16px;z-index:10}
+.overlay.on{display:grid}
+.panel{background:var(--card);border-radius:10px;border:6px solid var(--dirt2);padding:22px;width:min(100%,560px);max-height:92vh;overflow:auto}
+.panel h2{font-size:15px;margin:0 0 10px}
+.panel textarea{width:100%;min-height:220px;font:600 16px/1.5 Nunito,sans-serif;padding:10px;border:3px solid var(--ink);border-radius:6px}
+.panel label{display:flex;gap:8px;align-items:center;margin:10px 0}
+.lrow{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center;border:3px solid #e4d6c2;border-radius:8px;padding:10px;margin-bottom:8px;background:#fff}
+.lrow.on{border-color:var(--pink)}.lrow .row{gap:6px}.lrow button{min-height:44px;padding:6px 16px}
+.tag{background:var(--pink);color:#fff;border-radius:4px;padding:1px 6px;font-size:12px;font-weight:800}
+.erow{display:grid;grid-template-columns:26px minmax(0,1fr) minmax(0,1.6fr) auto;gap:6px;align-items:center;margin-bottom:6px}
+.erow input{font:600 16px Nunito,sans-serif;min-height:44px;padding:6px 8px;border:2px solid var(--ink);border-radius:6px;width:100%}
+.erow .ew{font-weight:900}.erow .n{font-weight:900;color:#7a6a58;text-align:right}
+.erow .bt{display:flex;gap:4px}.erow .bt button{min-height:40px;padding:4px 10px;font-size:15px}
+@media(max-width:560px){.erow{grid-template-columns:26px minmax(0,1fr) auto}.erow .bt{grid-row:1;grid-column:3}.erow .es{grid-column:2/-1}}
+.panel input[type=checkbox]{width:22px;height:22px}
+</style>
+<div class="overlay" id="parent" role="dialog" aria-modal="true" aria-labelledby="pTitle">
+  <div class="panel">
+    <h2 id="pTitle">Spelling lists</h2>
+    <p class="hint">Keep a list for each week. Each list remembers its own progress. Squishies are shared across all lists.</p>
+    <div id="listsBox"></div>
+    <div id="editor" hidden>
+      <label style="display:block">List name<input id="edName" maxlength="40" style="display:block;width:100%;font:700 18px Nunito,sans-serif;min-height:48px;padding:8px;border:3px solid var(--ink);border-radius:6px;margin-top:4px"></label>
+      <p class="hint" style="margin:4px 0 8px">Type each word. The sentence is optional and gets read aloud to help her know which word it is.</p>
+      <div id="edRows"></div>
+      <div class="row" style="justify-content:flex-start"><button type="button" id="edAdd">+ Add a word</button><button class="alt" type="button" id="edBulkBtn">Paste lots of words</button></div>
+      <div id="edBulk" hidden style="margin-top:10px"><textarea id="edBulkIn" spellcheck="false" placeholder="One word per line, for example:&#10;door&#10;floor | The floor is shiny."></textarea><button type="button" id="edBulkAdd" style="margin-top:6px">Add these words</button></div>
+      <p id="edMsg" class="hint" style="color:#c0302a;font-weight:800"></p>
+      <div class="row" style="justify-content:flex-start"><button class="pink" type="button" id="edSave">Save list</button><button class="alt" type="button" id="edCancel">Cancel</button><button class="alt" type="button" id="edDel">Delete list</button></div>
+    </div>
+    <label><input type="checkbox" id="lowerChk"> Ignore capital letters when checking</label>
+    <h2 style="margin-top:18px">Voice</h2>
+    <div class="row" style="justify-content:flex-start;align-items:center">
+      <select id="voiceSel" aria-label="Voice" style="font:600 16px Nunito,sans-serif;min-height:48px;padding:8px;border:3px solid var(--ink);border-radius:6px;max-width:100%"></select>
+      <button class="speak" type="button" id="testVoice">Test voice</button>
+    </div>
+    <div class="row" style="justify-content:flex-start;align-items:center"><button class="alt" type="button" id="soundCheck">Sound check</button><span class="hint" id="soundOut"></span></div>
+    <label>Speed <input type="range" id="rateIn" min="0.5" max="1.2" step="0.05" style="flex:1"> <span id="rateOut"></span></label>
+    <p class="hint">Voice and speed save straight away. The voices listed are the ones installed on this device.</p>
+    <h2 style="margin-top:18px">Jump to a level</h2>
+    <div class="row" style="justify-content:flex-start;align-items:center"><select id="lvlSel" aria-label="Level" style="font:600 16px Nunito,sans-serif;min-height:48px;padding:8px;border:3px solid var(--ink);border-radius:6px;max-width:100%"></select><button type="button" id="lvlGo">Go</button></div>
+    <h2 style="margin-top:18px">Progress</h2>
+    <div id="report" class="hint"></div><div id="reportT" class="hint" style="margin-top:6px"></div>
+    <h2 style="margin-top:18px">Try the bonus games</h2>
+    <p class="hint">Play any game straight away. Practice games don't give a squishy or skip a level.</p>
+    <div class="row" id="gameBtns" style="justify-content:flex-start"></div>
+    <div class="row" style="justify-content:flex-start">
+      <button id="saveWords">Restart this list</button>
+      <button class="alt" id="resetAll">Clear squishies</button>
+      <button class="alt" id="closeParent">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+const SAMPLE=`door | Please shut the door.
+floor | My toys are on the floor.
+poor | The poor dog was wet and cold.
+because | I smiled because I was happy.
+find | Can you find my shoe?
+kind | It is kind to share.
+mind | I don't mind waiting.
+behind | The cat hid behind the sofa.
+child | Every child got a sticker.
+children | The children played in the park.
+wild | A fox is a wild animal.
+climb | I like to climb trees.
+most | I like chocolate the most.
+only | I only have one sock on.
+both | I hold the cup with both hands.
+old | My bike is very old.
+cold | It is cold outside.
+gold | The crown is made of gold.
+hold | Hold my hand.
+told | Mum told me a story.
+every | I read every night.
+everybody | Everybody came to the party.
+even | Two and four are even numbers.
+great | You did a great job.
+break | Be careful not to break the cup.
+steak | Dad cooked steak for dinner.
+pretty | The flowers are pretty.
+beautiful | What a beautiful rainbow.
+after | We play after lunch.
+fast | The rabbit runs fast.
+last | I came last in the race.
+past | We walked past the shop.
+father | My father reads to me.
+class | My class went on a trip.
+grass | The grass is green.
+pass | Please pass the ball.
+plant | We will plant a seed.
+path | Walk along the path.
+bath | I splash in the bath.
+hour | We waited for an hour.
+move | Move your feet to the music.
+prove | Can you prove it?
+improve | Practice helps you improve.
+sure | Are you sure?
+sugar | Sugar is sweet.
+eye | I can wink one eye.
+could | Could you help me?
+should | You should brush your teeth.
+would | Would you like a drink?
+who | Who is at the door?
+whole | I ate the whole apple.
+any | Do you have any sweets?
+many | How many cats are there?
+clothes | Put your clothes on.
+busy | The shop is very busy.
+people | Lots of people came to the party.
+water | I drink a glass of water.
+again | Let's play again.
+half | I ate half the cake.
+money | I saved my money.
+Mr | Mr Smith is my teacher.
+Mrs | Mrs Jones is very kind.
+parents | My parents love me.
+Christmas | Christmas is coming soon.`;
+
+const SQ=[
+ {n:'Mochi',c:'#ffb3d1',e:'cat'},{n:'Butterbun',c:'#ffe08a',e:'bunny'},{n:'Minty',c:'#9fe3c7',e:'none'},
+ {n:'Cloudy',c:'#d6e6ff',e:'bear'},{n:'Berry',c:'#ff9a9a',e:'leaf'},{n:'Grapey',c:'#c9a7ff',e:'cat'},
+ {n:'Peachy',c:'#ffc49b',e:'bear'},{n:'Pip',c:'#b8f0a0',e:'bunny'},{n:'Sunny',c:'#ffd966',e:'leaf'},
+ {n:'Bluey Blob',c:'#9fd2ff',e:'none'},{n:'Candy',c:'#ff8fc8',e:'bunny'},{n:'Toffee',c:'#e0b080',e:'bear'},
+ {n:'Sparkle Uni',c:'#fff0f8',e:'uni'},{n:'Zappy',c:'#c2f06a',e:'ant'},{n:'Lavender',c:'#e3c8ff',e:'uni'},
+ {n:'Marshmallow',c:'#fdfdfd',e:'bunny'},{n:'Bubblegum',c:'#ff7fbf',e:'cat'},{n:'Lemon Drop',c:'#fff27a',e:'ant'},
+ {n:'Rainbow Uni',c:'#bfe9ff',e:'uni'},{n:'Cocoa',c:'#b88a66',e:'bear'},{n:'Kiwi',c:'#9ad66a',e:'leaf'},
+ {n:'Sky',c:'#7fc8ff',e:'cat'},{n:'Coral',c:'#ff9f80',e:'ant'},{n:'Snowy',c:'#eef6ff',e:'bear'}
+];
+function shade(hex,amt){const n=parseInt(hex.slice(1),16),f=v=>Math.max(0,Math.min(255,v+amt));return '#'+((f(n>>16)<<16)|(f((n>>8)&255)<<8)|f(n&255)).toString(16).padStart(6,'0')}
+function sq(i,m={}){
+  const d=SQ[i%SQ.length],c=m.body||d.c,st='stroke="#3a2a2a" stroke-width="3"',ear=m.noEar?'':{
+    cat:`<polygon points="22,40 28,10 46,30" fill="${c}" ${st}/><polygon points="78,40 72,10 54,30" fill="${c}" ${st}/>`,
+    bunny:`<ellipse cx="36" cy="22" rx="8" ry="20" fill="${c}" ${st}/><ellipse cx="64" cy="22" rx="8" ry="20" fill="${c}" ${st}/>`,
+    bear:`<circle cx="26" cy="34" r="11" fill="${c}" ${st}/><circle cx="74" cy="34" r="11" fill="${c}" ${st}/>`,
+    leaf:`<ellipse cx="56" cy="22" rx="12" ry="6" fill="#5fb33a" ${st} transform="rotate(-25 56 22)"/>`,
+    uni:`<polygon points="43,33 50,3 57,33" fill="#ffd966" ${st}/><path d="M46 22 L54 18 M45 28 L55 24" stroke="#e0a800" stroke-width="2"/><path d="M58 30 Q72 20 70 40" fill="#ff9fd4" ${st}/>`,
+    ant:`<path d="M40 32 L32 10 M60 32 L68 10" stroke="#3a2a2a" stroke-width="3"/><circle cx="32" cy="10" r="6" fill="#ff6fae" ${st}/><circle cx="68" cy="10" r="6" fill="#ff6fae" ${st}/>`,
+    none:''}[d.e];
+  const eye=(x,k)=>m.wink&&k?`<path d="M${x-5} 62 Q${x} 58 ${x+5} 62" stroke="#3a2a2a" stroke-width="3" fill="none" stroke-linecap="round"/>`:`<circle cx="${x}" cy="62" r="4.5" fill="#3a2a2a"/>${m.noSpark?'':`<circle cx="${x+1.5}" cy="60.5" r="1.6" fill="#fff"/>`}`;
+  const mouth={o:'<circle cx="50" cy="73" r="3.5" fill="#3a2a2a"/>',frown:'<path d="M45 74 Q50 69 55 74" stroke="#3a2a2a" stroke-width="3" fill="none" stroke-linecap="round"/>',flat:'<path d="M45 72 H55" stroke="#3a2a2a" stroke-width="3" stroke-linecap="round"/>'}[m.mouth]||'<path d="M45 71 Q50 76 55 71" stroke="#3a2a2a" stroke-width="3" fill="none" stroke-linecap="round"/>';
+  const bl=m.noBlush?'':`<ellipse cx="28" cy="72" rx="6" ry="3.5" fill="${m.blush||'#ff6f9f'}" opacity=".55"/><ellipse cx="72" cy="72" rx="6" ry="3.5" fill="${m.blush||'#ff6f9f'}" opacity=".55"/>`;
+  return `<svg viewBox="0 0 100 100" aria-label="${d.n}">${ear}<ellipse cx="50" cy="62" rx="40" ry="33" fill="${c}" ${st}/>${m.noShine?'':'<ellipse cx="38" cy="48" rx="10" ry="5" fill="#fff" opacity=".5"/>'}${eye(38,0)}${eye(62,1)}${bl}${mouth}${m.crown?'<g transform="translate(33 9)"><polygon points="1,22 2,6 9,13 17,1 25,13 32,6 33,22" fill="#ffc82e" stroke="#3a2a2a" stroke-width="2.5" stroke-linejoin="round"/><circle cx="17" cy="16" r="3" fill="#ff6fae" stroke="#3a2a2a" stroke-width="1.5"/><circle cx="8" cy="18" r="2" fill="#4dc8d0" stroke="#3a2a2a" stroke-width="1.2"/><circle cx="26" cy="18" r="2" fill="#4dc8d0" stroke="#3a2a2a" stroke-width="1.2"/></g>':''}</svg>`;
+}
+const SPK='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M15 8a5 5 0 0 1 0 8M18 5a9 9 0 0 1 0 14" stroke="currentColor" stroke-width="2" fill="none"/></svg>';
+const PENCIL='<svg viewBox="0 0 64 64"><rect x="8" y="6" width="40" height="52" rx="3" fill="#fff" stroke="#3a2a2a" stroke-width="3"/><path d="M14 20h28M14 30h28M14 40h20" stroke="#9fd2ff" stroke-width="3"/><g transform="rotate(35 46 36)"><rect x="40" y="10" width="10" height="36" fill="#ffc82e" stroke="#3a2a2a" stroke-width="3"/><polygon points="40,46 50,46 45,56" fill="#e0b080" stroke="#3a2a2a" stroke-width="3"/></g></svg>';
+
+const store={get(k,d){try{const v=localStorage.getItem('bqs-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('bqs-'+k,JSON.stringify(v))}catch(e){}}};
+if(store.get('listv',0)!==2){try{localStorage.removeItem('bqs-words')}catch(e){}store.set('level',0);store.set('listv',2)}
+let known=[],tricky=false,sparkle=store.get('sparkle',[]);
+const TRICKS={because:'<b>B</b>ig <b>E</b>lephants <b>C</b>an <b>A</b>lways <b>U</b>nderstand <b>S</b>mall <b>E</b>lephants',could:'<b>O U L</b>ucky <b>D</b>uck: c-<b>ould</b>',should:'<b>O U L</b>ucky <b>D</b>uck: sh-<b>ould</b>',would:'<b>O U L</b>ucky <b>D</b>uck: w-<b>ould</b>',friend:'A fri<b>end</b> is there to the <b>end</b>',people:'<b>P</b>eople <b>E</b>at <b>O</b>range <b>P</b>eel <b>L</b>ike <b>E</b>lephants',hour:'h + <b>our</b>. The h is silent!',whole:'A <b>w</b>hole has a <b>hole</b> in it',eye:'e-y-e looks like a face: two eyes and a nose!',again:'a + <b>gain</b>',busy:'A <b>bus</b> is always bus-y',Christmas:'Don\'t forget the silent <b>h</b> and <b>t</b>: C<b>h</b>ris<b>t</b>mas',christmas:'Don\'t forget the silent <b>h</b> and <b>t</b>: C<b>h</b>ris<b>t</b>mas',half:'The <b>l</b> in ha<b>l</b>f is silent',climb:'The <b>b</b> in clim<b>b</b> is silent',beautiful:'<b>B</b>ig <b>E</b>lephants <b>A</b>re <b>U</b>sually beautiful',sure:'s-u-r-e: <b>sure</b> has a quiet e at the end',sugar:'s-u-g-a-r: sugar starts with an <b>s</b>'};
+const BLK=[['#5fb33a','#9a6234','#7a4a24'],['#a4a6ad','#8d8f96','#6f7178'],['#fbe38e','#e8c25a','#c9a23c'],['#c48a50','#a0703c','#7a5228'],['#ffe680','#ffc82e','#d9a10e'],['#a8f4f4','#4dc8d0','#2a9aa8'],['#ff9a9a','#e04848','#a82828'],['#d6c0ff','#9a6ef0','#6d48c0'],['#ffffff','#c8d8e8','#98aabd'],['#9af0b4','#3cc46a','#25934a'],['#ffc2e4','#ff6fae','#d94c8c'],['#6a6a80','#3a3a4a','#1d1d26']];
+let stats=store.get('stats',{}),bigs=store.get('bigs',[]);
+const GROUP=8,WN=['Grassy Meadow','Stone Cave','Sandy Desert','Woodland Forest','Gold Mine','Diamond Depths','Ruby Volcano','Amethyst Castle','Snowy Peaks','Emerald Jungle','Candy Land','Obsidian Tower'];
+const gOf=i=>Math.floor(i/GROUP),nGroups=()=>Math.ceil(words.length/GROUP);
+const BIGD=[0,18,13,10,8,12,4,14,15,6,1,11];
+const CROWN='<svg class="crown" viewBox="0 0 40 24"><polygon points="2,22 4,6 13,14 20,2 27,14 36,6 38,22" fill="#ffc82e" stroke="#3a2a2a" stroke-width="2" stroke-linejoin="round"/><circle cx="20" cy="16" r="3" fill="#ff6fae" stroke="#3a2a2a"/><circle cx="10" cy="18" r="2" fill="#4dc8d0" stroke="#3a2a2a"/><circle cx="30" cy="18" r="2" fill="#4dc8d0" stroke="#3a2a2a"/></svg>';
+const bigSq=g=>`<span class="bigwrap">${sq(BIGD[g%BIGD.length],{crown:1})}</span>`;
+const bigName=g=>'Mega '+SQ[BIGD[g%BIGD.length]%SQ.length].n;
+function confetti(S){const cols=['#ff6fae','#ffc82e','#4dc8d0','#5fb33a','#9a6ef0','#ff7f50'];for(let k=0;k<45;k++){const c=document.createElement('span');c.style.cssText=`position:absolute;top:-12px;left:${Math.random()*100}%;width:${6+Math.random()*7}px;height:${8+Math.random()*8}px;background:${cols[k%cols.length]};pointer-events:none;z-index:3;transition:transform ${1.2+Math.random()*1.2}s cubic-bezier(.2,.6,.4,1),opacity 2.4s;border-radius:2px`;S.appendChild(c);requestAnimationFrame(()=>requestAnimationFrame(()=>{c.style.transform=`translate(${(Math.random()-.5)*160}px,${380+Math.random()*200}px) rotate(${Math.random()*720}deg)`;c.style.opacity=0}));setTimeout(()=>c.remove(),2600)}}
+let raw=store.get('words',SAMPLE),level=store.get('level',0),got=store.get('got',[]),ignoreCase=store.get('ic',true);
+let voicePref=store.get('voice',''),rate=store.get('rate',0.8);
+let words=parse(raw),stage='look',tries=0,last='';
+let lists=store.get('lists',null),active=store.get('active','y2'),prog=store.get('prog',{}),bigKeys=store.get('bigKeys',null),lastBig=0,T=null;
+if(!lists){lists=[{id:'y2',name:'Year 2 tricky words',raw}];active='y2';prog={y2:{level,stats}};store.set('lists',lists);store.set('active',active);store.set('prog',prog)}
+if(!bigKeys){bigKeys=bigs.map(g=>'y2:'+g);store.set('bigKeys',bigKeys)}
+function loadList(id){const l=lists.find(x=>x.id===id)||lists[0];active=l.id;raw=l.raw;words=parse(raw);const p=prog[active]||{};level=Math.min(p.level||0,words.length);stats=p.stats||{};stage='look';tries=0;known=[];tricky=false;store.set('active',active)}
+loadList(active);
+function parse(t){return t.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const [w,...s]=l.split('|');return {w:w.trim(),s:s.join('|').trim()}}).filter(x=>x.w)}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+
+let ac;function actx(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume().catch(()=>{});return ac}catch(e){return null}}
+function beep(f,d,t=0){try{if(!actx())return;const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.06,ac.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+t+d);o.connect(g).connect(ac.destination);o.start(ac.currentTime+t);o.stop(ac.currentTime+t+d)}catch(e){}}
+const yay=()=>[523,659,784,1046].forEach((f,i)=>beep(f,.15,i*.1));
+const pop=()=>beep(880,.08);
+let utt;
+function soundTip(){const S=$('stage');if(!S||$('soundTip'))return;const p=document.createElement('p');p.id='soundTip';p.className='hint';p.style.cssText='background:#fff3c4;border:3px solid #e0b020;border-radius:8px;padding:10px 14px;max-width:34em';p.textContent="No sound? Turn the volume up and check the device isn't on silent. If it still won't talk, open the game in its own browser tab. Chrome, Edge and Safari work best.";S.appendChild(p)}
+const PREF=/natural|neural|online|premium|enhanced|libby|sonia|serena|kate|martha|stephanie|google uk english female/i;
+function voices(){try{return speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang))}catch(e){return []}}
+function pickVoice(){const vs=voices();if(voicePref){const v=vs.find(v=>v.name===voicePref);if(v)return v}const gb=vs.filter(v=>/en[-_]GB/i.test(v.lang));return gb.find(v=>PREF.test(v.name))||gb[0]||vs.find(v=>PREF.test(v.name))||vs[0]}
+function say(){const x=words[level];if(!x)return;speak(x.s?`${x.w}. ${x.s} ${x.w}.`:`${x.w}. ${x.w}.`)}
+function speak(t){const s=window.speechSynthesis;if(!s||!window.SpeechSynthesisUtterance){soundTip();return}
+  try{if(s.speaking||s.pending)s.cancel();utt=new SpeechSynthesisUtterance(t);utt.rate=rate;utt.lang='en-GB';utt.volume=1;const v=pickVoice();if(v){utt.voice=v;utt.lang=v.lang}
+  let started=false;utt.onstart=()=>{started=true;const tp=$('soundTip');if(tp)tp.remove()};utt.onerror=e=>{if(e.error!=='interrupted'&&e.error!=='canceled')soundTip()};
+  s.resume();s.speak(utt);setTimeout(()=>{if(!started&&!s.speaking)soundTip()},2500)}catch(e){soundTip()}}
+function fillVoices(){const sel=$('voiceSel');if(!sel)return;const vs=voices();sel.innerHTML='<option value="">Automatic (best British voice)</option>'+vs.map(v=>`<option value="${esc(v.name)}">${esc(v.name.replace(/^Microsoft |^Google /,''))} (${esc(v.lang)})</option>`).join('');sel.value=vs.some(v=>v.name===voicePref)?voicePref:''}
+
+function tiles(w,cls=''){return `<div class="tiles">${[...w].map((ch,i)=>`<span class="tile ${cls}" style="animation-delay:${i*60}ms">${cls==='cover'?'?':esc(ch)}</span>`).join('')}</div>`}
+function compare(a,b){const n=Math.max(a.length,b.length);let h='';for(let i=0;i<n;i++){const x=a[i],y=b[i];if(y==null)h+=`<span class="tile miss">${esc(x)}</span>`;else if(x==null||!same(x,y))h+=`<span class="tile bad">${esc(y)}</span>`;else h+=`<span class="tile ok">${esc(y)}</span>`}return `<div class="tiles">${h}</div>`}
+function same(a,b){return ignoreCase?a.toLowerCase()===b.toLowerCase():a===b}
+
+function render(){
+  const S=$('stage'),x=words[level];
+  {const cur=Math.min(level,Math.max(0,words.length-1)),gi=gOf(cur),all=level>=words.length,st=gi*GROUP,en=Math.min(words.length,st+GROUP),[t,b,d]=BLK[gi%BLK.length];
+   const lv=Array.from({length:nGroups()},(_,g)=>{const [t2,b2,d2]=BLK[g%BLK.length],dn=all||g<gi;return `<span class="lvb ${dn?'done':g===gi?'now':''}"><span class="lvl ${dn?'done':''}" style="background:${b2};box-shadow:inset 0 9px 0 ${t2},inset 0 -6px 0 ${d2}">${g+1}</span>${esc(WN[g%WN.length])}</span>`}).join('');
+   const wd=all?'':`<span class="cap">Level ${gi+1} words:</span>`+words.slice(st,en).map((_,k)=>{const i=st+k;return `<span class="lvl ${i<level?'done':i===level?'now':''}" style="background:${b};box-shadow:inset 0 9px 0 ${t},inset 0 -6px 0 ${d}" aria-label="Word ${k+1}${i<level?' done':''}">${k+1}</span>`}).join('')+`<span class="flag">Big squishy!</span>`;
+   $('map').innerHTML=`<div class="lvrow">${lv}</div><div class="wdrow">${wd}</div>`;}
+  $('bigBox').style.display=bigs.length?'':'none';$('bigShelf').innerHTML=bigs.map(g=>`<div class="slot">${bigSq(g)}${esc(bigName(g))}</div>`).join('');
+  $('hudSq').innerHTML=sq(got.length?got[got.length-1]:0);$('hudN').textContent=got.length;
+  $('shelf').innerHTML=got.length?got.map((i,k)=>`<div class="slot">${spk(sq(i),sparkle.includes(k))}${esc(SQ[i%SQ.length].n)}</div>`).join(''):'<div class="empty">Spell words right to win squishies!</div>';
+  if(stage==='game'&&testGame!=null){GAMES[testGame](S);addSkip(S);return}
+  if(!words.length){S.innerHTML=`<h2>No words yet</h2><p>Ask a grown-up to add this week's spellings.</p>`;return}
+  if(stage==='testsetup'){const nl=nGroups(),cg=gOf(Math.min(level,Math.max(0,words.length-1)));
+    S.innerHTML=`<div class="step">Spelling test</div><h2>Spelling test</h2><p>Just like a test at school! Listen to each word, then type it. There are no hints this time, and you'll see your score at the end.</p>
+    <label style="display:flex;gap:8px;align-items:center;font-weight:800">Words to test <select id="tScope" style="font:700 16px Nunito,sans-serif;min-height:48px;padding:8px;border:3px solid var(--ink);border-radius:6px;max-width:100%"><option value="all">All ${words.length} words</option>${Array.from({length:nl},(_,g)=>`<option value="${g}" ${g===cg?'selected':''}>Level ${g+1}: ${esc(WN[g%WN.length])} (${Math.min(GROUP,words.length-g*GROUP)} words)</option>`).join('')}</select></label>
+    <label style="display:flex;gap:8px;align-items:center;font-weight:800"><input type="checkbox" id="tMix" checked style="width:24px;height:24px"> Mix up the order</label>
+    <p class="hint">Get them all right to win a sparkly squishy! If the sound isn't working, a grown-up can read each word out.</p>
+    <div class="row"><button class="pink" id="tGo">Start the test</button><button class="alt" id="tBack">Back to the game</button></div>`;
+    $('tBack').onclick=()=>{stage='look';render()};
+    $('tGo').onclick=()=>{const v=$('tScope').value;let ws=v==='all'?words.slice():words.slice(+v*GROUP,+v*GROUP+GROUP);if($('tMix').checked)ws=shuf(ws);T={ws,i:0,ans:[],scope:v};stage='test';render()};return}
+  if(stage==='test'){const x=T.ws[T.i],n=T.ws.length,hear=()=>speak(x.s?`${x.w}. ${x.s} ${x.w}.`:`${x.w}. ${x.w}.`);
+    S.innerHTML=`<div class="step">Spelling test · Word ${T.i+1} of ${n}</div><h2>Listen and spell</h2><div class="tiles" aria-hidden="true">${T.ws.map((_,k)=>`<span style="width:14px;height:14px;border-radius:3px;background:${k<T.i?'var(--grass)':k===T.i?'var(--pink)':'#e4d6c2'}"></span>`).join('')}</div>
+    <button class="speak" id="tHear" style="font-size:20px;padding:14px 26px">${SPK} Hear the word</button>
+    <form id="tf" class="row" style="flex-direction:column;align-items:center"><input class="typein" id="tAns" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Type the word"><div class="row"><button class="pink" type="submit">${T.i+1<n?'Next word':'Finish the test'}</button></div></form>
+    <button class="alt" id="tQuit" style="font-size:14px;margin-top:auto;margin-bottom:18px">Stop the test</button>`;
+    $('tHear').onclick=hear;$('tQuit').onclick=()=>{T=null;stage='look';render()};$('tAns').focus();hear();
+    $('tf').onsubmit=e=>{e.preventDefault();const v=$('tAns').value.trim();if(!v){shake($('tAns'));$('tAns').focus();return}T.ans.push(v);pop();T.i++;if(T.i>=n){stage='testdone'}render()};return}
+  if(stage==='testdone'){const n=T.ws.length,ok=T.ws.map((x,k)=>T.ans[k].length===x.w.length&&[...T.ans[k]].every((c,i)=>same(c,x.w[i]))),sc=ok.filter(Boolean).length,pct=sc/n,stars=pct===1?3:pct>=.7?2:pct>=.4?1:0;
+    if(!T.saved){T.saved=1;const p=prog[active]=prog[active]||{};p.tests=(p.tests||[]).concat({s:sc,n,d:new Date().toLocaleDateString('en-GB')}).slice(-10);store.set('prog',prog);if(pct===1){sparkle.push(got.length);store.set('sparkle',sparkle);got.push(got.length);save();T.prize=got[got.length-1]}}
+    const msg=pct===1?'Full marks! You are a super speller!':pct>=.7?'Brilliant work! Just a few to practise.':pct>=.4?'Good effort! Practise the tricky ones and try again.':'Well done for trying! Practise these words and have another go.';
+    const missed=T.ws.filter((_,k)=>!ok[k]);
+    S.innerHTML=`<div class="step">Spelling test results</div><h2>You got ${sc} out of ${n}!</h2><div style="font-size:44px;letter-spacing:6px;color:var(--gold);text-shadow:2px 2px 0 var(--dirt2)">${'&#9733;'.repeat(stars)}<span style="color:#e4d6c2;text-shadow:none">${'&#9733;'.repeat(3-stars)}</span></div><p><b>${msg}</b></p>
+    ${T.prize!=null?`<div class="big">${spk(sq(T.prize),true)}</div><p>You won a sparkly squishy!</p>`:''}
+    <div style="display:grid;gap:6px;width:min(100%,460px);text-align:left">${T.ws.map((x,k)=>`<div style="display:flex;gap:10px;align-items:center;background:${ok[k]?'#e4f8d6':'#ffe3e3'};border-radius:6px;padding:8px 12px;font-size:18px"><b style="font-size:22px;color:${ok[k]?'#2a8a1a':'#c0302a'}">${ok[k]?'&#10003;':'&#10007;'}</b>${ok[k]?`<b>${esc(x.w)}</b>`:`<span><s>${esc(T.ans[k])}</s> &rarr; <b>${esc(x.w)}</b></span>`}</div>`).join('')}</div>
+    <div class="row">${missed.length?'<button class="pink" id="tRedo">Test me on the ones I missed</button>':''}<button class="alt" id="tAgain">New test</button><button id="tBack">Back to the game</button></div>`;
+    if(pct>=.7)confetti(S);
+    $('tBack').onclick=()=>{T=null;stage='look';render();window.scrollTo(0,0)};$('tAgain').onclick=()=>{T=null;stage='testsetup';render()};
+    if(missed.length)$('tRedo').onclick=()=>{T={ws:shuf(missed),i:0,ans:[]};stage='test';render()};return}
+  if(stage==='bigprize'){const g=gOf(level-1),more=level<words.length;S.innerHTML=`<div class="step">Level ${g+1} complete</div><h2>${esc(WN[g%WN.length])} complete!</h2><div class="big" style="width:220px;height:auto">${bigSq(bigs[lastBig]??g)}</div><p>You finished all the words in Level ${g+1} and won <b>${esc(bigName(bigs[lastBig]??g))}</b>, a big squishy!</p><div class="row"><button class="pink" id="next">${more?`Start Level ${g+2}: ${esc(WN[(g+1)%WN.length])}`:'See your prize'}</button></div>`;$('next').onclick=()=>{stage='look';render();window.scrollTo(0,0)};confetti(S);setTimeout(()=>{squishSound();yay()},200);return}
+  if(level>=words.length){S.innerHTML=`<div class="step">World complete</div><h2>You beat every level!</h2><div class="big">${sq(got.length?got[got.length-1]:0)}</div><p>Amazing spelling! You collected ${got.length} squishies.</p><div class="row"><button id="again">Play the words again</button></div>`;$('again').onclick=()=>{level=0;stage='look';save();render()};yay();return}
+  const gi=gOf(level),L=`Level ${gi+1}: ${WN[gi%WN.length]} · Word ${level-gi*GROUP+1} of ${Math.min(GROUP,words.length-gi*GROUP)}`;
+  const hot=tries>=2?x.w.split('').map((_,i)=>!known[i]):null,trick=TRICKS[x.w.toLowerCase()];
+  if(stage==='look'){S.innerHTML=`<div class="step">${L} · Step 1 of 3</div><h2>${tries?'Let\'s look again':'Look and listen'}</h2><p>${tries>=2?'The tricky part is lit up in yellow. Look extra carefully at those letters!':'Look carefully at the word. Say each letter out loud.'}</p><div class="tiles">${[...x.w].map((ch,i)=>`<span class="tile ${hot&&hot[i]?'hot':''}" style="animation-delay:${i*60}ms">${esc(ch)}</span>`).join('')}</div>${tries&&trick?`<div class="trick"><b>Memory trick:</b> ${trick}</div>`:''}<div class="row"><button class="speak" id="hear">${SPK} Hear it</button><button id="next">I've looked!</button></div>`;$('hear').onclick=say;$('next').onclick=()=>{stage='write';render()};}
+  else if(stage==='write'){S.innerHTML=`<div class="step">${L} · Step 2 of 3</div><h2>Cover and write</h2>${tiles(x.w,'cover')}<div class="paper">${PENCIL}<p>Grab your pencil! Write the word on your paper <b>3 times</b> from memory.</p></div><div class="row"><button class="speak" id="hear">${SPK} Hear it again</button><button class="alt" id="back">Peek again</button><button id="next">I've written it!</button></div>`;$('hear').onclick=say;$('back').onclick=()=>{stage='look';render()};$('next').onclick=()=>{stage='type';render()};}
+  else if(stage==='type'){
+    const boxes=tries>0;
+    S.innerHTML=`<div class="step">${L} · Step 3 of 3</div><h2>Type it in</h2><p>${boxes?'Great start! The green letters are already right. Just fill in the gaps.':'Now type the word. Check your paper if you like!'}</p><form id="f" class="row" style="flex-direction:column;align-items:center">${boxes?`<div class="tiles" id="bx">${[...x.w].map((ch,i)=>known[i]?`<span class="tile ok">${esc(ch)}</span>`:`<input class="tile lb" data-i="${i}" maxlength="1" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Letter ${i+1}">`).join('')}</div>`:`<input class="typein" id="ans" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Type the word">`}<div class="row"><button class="speak" type="button" id="hear">${SPK} Hear it</button><button class="pink" type="submit">Check!</button></div></form>`;
+    $('hear').onclick=say;
+    const ins=[...S.querySelectorAll('input.lb')];
+    if(boxes){ins.forEach((b,k)=>{b.oninput=()=>{b.value=b.value.slice(-1);if(b.value&&ins[k+1])ins[k+1].focus()};b.onkeydown=e=>{if(e.key==='Backspace'&&!b.value&&ins[k-1]){ins[k-1].focus()}}});(ins[0]||{focus(){}}).focus()}else $('ans').focus();
+    $('f').onsubmit=e=>{e.preventDefault();let v;
+      if(boxes){if(ins.some(b=>!b.value.trim())){const em=ins.find(b=>!b.value.trim());shake(em);em.focus();return}v=[...x.w].map((ch,i)=>known[i]?ch:S.querySelector(`input[data-i="${i}"]`).value.trim()).join('')}
+      else{v=$('ans').value.trim();if(!v)return}
+      last=v;[...x.w].forEach((ch,i)=>{if(v[i]!=null&&same(v[i],ch))known[i]=true});
+      if(v.length===x.w.length&&[...v].every((c,i)=>same(c,x.w[i]))){stage='right';tricky=tries>0;stats[x.w]=tries;save();yay();if(tricky)setTimeout(()=>[1046,1318,1568,2093].forEach((f,i)=>beep(f,.15,i*.09)),500)}
+      else{stage='wrong';tries++;beep(220,.25)}render()};}
+  else if(stage==='wrong'){const r=[...x.w].filter((ch,i)=>last[i]!=null&&same(last[i],ch)).length;
+    const pep=tries>=2?'This is a tricky one. I\'ll light up the hard part for you!':['Tricky words make your brain stronger!','Every try helps you learn it. Let\'s have another go!','Mistakes help us learn. You\'ve got this!','Even super spellers need a few goes!'][Math.floor(Math.random()*4)];
+    S.innerHTML=`<div class="step">${L}</div><div class="buddy"><div class="bsq">${sq(prizeId())}</div><div class="bubble"><b>${r>0?`You got ${r} letter${r>1?'s':''} right. Nearly there!`:'Good try!'}</b><br>${pep}</div></div><p>Here's what you typed. Green letters are right.</p>${compare(x.w,last)}<p>The word is:</p>${tiles(x.w)}${trick?`<div class="trick"><b>Memory trick:</b> ${trick}</div>`:''}<p class="hint">Fix it on your paper too, then have another go.</p><div class="row"><button id="retry">Try again</button></div>`;$('retry').onclick=()=>{stage='look';render()};}
+  else if(stage==='right'){S.innerHTML=tricky?`<div class="step">${L}</div><h2>You beat a tricky word!</h2>${tiles(x.w,'ok')}<p>You didn't give up, and that's what super spellers do! This one wins a <b>sparkly squishy</b>.</p><div class="row"><button class="pink" id="play">Play bonus game</button></div>`:`<div class="step">${L}</div><h2>Brilliant spelling!</h2>${tiles(x.w,'ok')}<p>You unlocked a bonus game! Win it to find a new squishy.</p><div class="row"><button class="pink" id="play">Play bonus game</button></div>`;$('play').onclick=()=>{stage='game';render()};confetti(S);}
+  else if(stage==='game'){GAMES[level%GAMES.length](S);addSkip(S)}
+  else if(stage==='prize'){const i=got[got.length-1];S.innerHTML=`<div class="step">${L} complete</div><h2>You found ${esc(SQ[i%SQ.length].n)}!</h2><div class="big">${spk(sq(i),sparkle.includes(got.length-1))}</div><p>${sparkle.includes(got.length-1)?'A rare sparkly squishy, for beating a tricky word!':'Added to your squishy collection.'}</p><div class="row"><button id="next">${(level+1)%GROUP===0||level+1>=words.length?'Claim your big squishy!':'Next word'}</button></div>`;$('next').onclick=()=>{nextLevel();render()};}
+}
+function nextLevel(){level++;stage='look';tries=0;known=[];tricky=false;if(level%GROUP===0||level===words.length){const g=gOf(level-1),k=active+':'+g;if(!bigKeys.includes(k)){bigKeys.push(k);store.set('bigKeys',bigKeys);bigs.push(bigs.length);store.set('bigs',bigs);lastBig=bigs.length-1}else lastBig=bigs.indexOf(g)>=0?g:0;stage='bigprize'}save();render()}
+function spk(h,on){return on?`<span class="spk">${h}</span>`:h}
+function win(){if(stage!=='game')return;if(testGame!=null){testGame=null;stage=prevStage;yay();render();return}if(tricky){sparkle.push(got.length);store.set('sparkle',sparkle)}got.push(got.length);yay();stage='prize';save();render()}
+function addSkip(S){S.insertAdjacentHTML('beforeend','<button class="alt" id="skipBtn" type="button" style="margin-top:auto;margin-bottom:18px;font-size:15px">Skip this game</button>');
+  $('skipBtn').onclick=()=>{if(testGame!=null){testGame=null;stage=prevStage;render();return}nextLevel();window.scrollTo(0,0)}}
+function save(){store.set('level',level);store.set('got',got);prog[active]={...(prog[active]||{}),level,stats};store.set('prog',prog)}
+
+/* Bonus game 1: dig through blocks to find the hidden squishy. Every block takes 3 taps. */
+function tone(type,f1,f2,d,t=0,vol=.08){try{if(!actx())return;const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime+t;o.type=type;o.frequency.setValueAtTime(f1,n);o.frequency.exponentialRampToValueAtTime(f2,n+d);g.gain.setValueAtTime(vol,n);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)}catch(e){}}
+const thunk=()=>tone('square',190,90,.09,0,.07);
+const crunch=()=>{tone('square',260,60,.18,0,.08);tone('sawtooth',140,50,.2,.03,.05)};
+const squishSound=()=>{tone('sine',180,520,.18,0,.18);tone('sine',520,260,.22,.18,.16);tone('sine',260,700,.2,.4,.14);[784,988,1175,1568].forEach((f,i)=>tone('triangle',f,f,.18,.65+i*.09,.09))};
+const CRACK=['','<path d="M50 8 L44 30 L56 42 L48 60" stroke="#2a1a10" stroke-width="5" fill="none"/>','<path d="M50 8 L44 30 L56 42 L48 60 L60 80 M44 30 L22 38 M56 42 L80 36 M48 60 L28 74" stroke="#2a1a10" stroke-width="5" fill="none"/>'];
+function mineGame(S){
+  const n=12,hide=Math.floor(Math.random()*n),hp=Array(n).fill(3),gem=(hide+1+Math.floor(Math.random()*(n-1)))%n;
+  S.innerHTML=`<div class="step">Bonus game</div><h2>Dig for the squishy!</h2><p>Tap a block 3 times to break it. A squishy is hiding inside one!</p><div id="mine" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:min(100%,420px);position:relative"></div>`;
+  const m=$('mine');
+  m.innerHTML=hp.map((h,i)=>{const stone=i%3===1;return `<button data-i="${i}" aria-label="Block, 3 taps left" style="position:relative;aspect-ratio:1;padding:0;border-radius:3px;overflow:visible;${stone?'background:var(--stone);box-shadow:inset 0 -6px 0 var(--stone2),inset 5px 5px 0 #a4a6ad':'background:var(--dirt);box-shadow:inset 0 12px 0 var(--grass),inset 0 -6px 0 var(--dirt2)'}"><svg viewBox="0 0 100 100" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></svg></button>`}).join('');
+  function bits(b,col){const r=b.getBoundingClientRect(),mr=m.getBoundingClientRect();for(let k=0;k<8;k++){const p=document.createElement('span'),a=Math.random()*Math.PI*2,d=40+Math.random()*50;p.style.cssText=`position:absolute;left:${r.left-mr.left+r.width/2-6}px;top:${r.top-mr.top+r.height/2-6}px;width:12px;height:12px;background:${col};pointer-events:none;transition:transform .5s ease-out,opacity .5s;z-index:2`;m.appendChild(p);requestAnimationFrame(()=>{p.style.transform=`translate(${Math.cos(a)*d}px,${Math.sin(a)*d}px) rotate(${Math.random()*180}deg)`;p.style.opacity=0});setTimeout(()=>p.remove(),550)}}
+  m.onclick=e=>{const b=e.target.closest('button[data-i]');if(!b||b.disabled)return;const i=+b.dataset.i;hp[i]--;
+    b.animate&&b.animate([{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'none'}],{duration:150});
+    if(hp[i]>0){thunk();b.querySelector('svg').innerHTML=CRACK[3-hp[i]];b.setAttribute('aria-label',`Block, ${hp[i]} tap${hp[i]>1?'s':''} left`);return}
+    crunch();bits(b,i%3===1?'#8d8f96':'#9a6234');b.disabled=true;b.style.cssText='position:relative;aspect-ratio:1;padding:0;background:#3a2a1a33;box-shadow:none;border-radius:3px';
+    if(i===hide){b.innerHTML=sq(got.length);const v=b.firstChild;v.style.width='90%';v.style.animation='pop .4s, wobble .6s ease-in-out .4s infinite alternate';m.onclick=null;setTimeout(squishSound,150);setTimeout(win,1800)}
+    else if(i===gem){b.innerHTML='<svg viewBox="0 0 10 10" style="width:50%"><polygon points="5,1 9,4 5,9 1,4" fill="#4de0e0" stroke="#1a6a6a"/></svg>';tone('triangle',1318,1318,.12,0,.07)}
+    else b.innerHTML=''};
+}
+/* Bonus game 2: catch the right squishy while other things fall too */
+const BLOCKS=['<svg viewBox="0 0 10 10" shape-rendering="crispEdges"><rect width="10" height="10" fill="#8d8f96"/><rect x="1" y="1" width="3" height="2" fill="#a4a6ad"/><rect x="6" y="5" width="3" height="3" fill="#6f7178"/><rect x="2" y="6" width="2" height="2" fill="#6f7178"/></svg>',
+ '<svg viewBox="0 0 10 10" shape-rendering="crispEdges"><rect width="10" height="10" fill="#9a6234"/><rect width="10" height="3" fill="#5fb33a"/><rect x="2" y="3" width="2" height="1" fill="#5fb33a"/><rect x="6" y="6" width="2" height="2" fill="#7a4a24"/></svg>',
+ '<svg viewBox="0 0 10 10" shape-rendering="crispEdges"><rect x="4" y="0" width="2" height="3" fill="#7a4a24"/><rect x="1" y="3" width="8" height="7" fill="#e23b3b"/><rect x="2" y="4" width="2" height="2" fill="#ff8a8a"/></svg>'];
+const buzz=()=>{tone('square',160,110,.25,0,.07)};
+function catchGame(S){
+  const goal=5,ti=got.length%SQ.length,target=SQ[ti];let caught=0,alive=true,t0=0,next=0;
+  S.innerHTML=`<div class="step">Bonus game</div><h2>Squishy rain!</h2>
+  <div style="display:flex;gap:14px;align-items:center;background:#fff;border:4px solid var(--pink);border-radius:10px;padding:8px 16px;text-align:left"><div style="width:64px;flex:none">${sq(ti)}</div><p style="margin:0">Only catch <b>${esc(target.n)}</b>! Watch out for the other things.<br>Catch <b id="cg">${goal}</b> more.</p></div>
+  <div id="sky" style="position:relative;width:min(100%,520px);height:340px;background:linear-gradient(#bfe6ff,#e8f6ff);border:4px solid var(--ink);border-radius:8px;overflow:hidden;touch-action:manipulation"></div>`;
+  const sky=$('sky'),drops=[];
+  function msg(text,col,x,y){const p=document.createElement('span');p.textContent=text;p.style.cssText=`position:absolute;left:${x}px;top:${y}px;font:900 20px Nunito,sans-serif;color:${col};pointer-events:none;transition:transform .7s,opacity .7s;text-shadow:2px 2px 0 #fff`;sky.appendChild(p);requestAnimationFrame(()=>{p.style.transform='translateY(-40px)';p.style.opacity=0});setTimeout(()=>p.remove(),700)}
+  function spawn(){
+    const r=Math.random(),good=r<.34,size=60;let html,kind;
+    if(good){html=sq(ti);kind='good'}
+    else if(r<.7){let k;do{k=Math.floor(Math.random()*SQ.length)}while(k===ti);html=sq(k);kind='bad'}
+    else{html=BLOCKS[Math.floor(Math.random()*BLOCKS.length)];kind='bad'}
+    const d=document.createElement('button');d.setAttribute('aria-label',good?target.n:'Something else');
+    d.style.cssText=`position:absolute;top:-70px;width:${size}px;height:${size}px;padding:${kind==='bad'&&r>=.7?'8px':'0'};background:none;box-shadow:none;min-height:0`;
+    d.innerHTML=html;d.querySelector('svg').style.cssText='width:100%;height:100%';
+    d.x=Math.random()*(sky.clientWidth-size);d.y=-70;d.v=110+Math.random()*70;d.spin=(Math.random()-.5)*60;d.a=0;d.style.left=d.x+'px';d.kind=kind;
+    d.onclick=()=>{if(!alive||d.done)return;d.done=true;
+      if(d.kind==='good'){pop();caught++;msg('+1','#2a8a1a',d.x+10,d.y);d.style.transition='transform .2s,opacity .2s';d.style.transform='scale(1.6)';d.style.opacity=0;
+        $('cg').textContent=Math.max(0,goal-caught);if(caught>=goal){alive=false;setTimeout(win,600)}}
+      else{buzz();if(caught>0){caught--;$('cg').textContent=goal-caught}msg('Oops!','#d93030',d.x,d.y);d.style.transition='transform .3s,opacity .3s';d.style.transform='scale(.3) rotate(90deg)';d.style.opacity=0}
+      setTimeout(()=>d.remove(),300)};
+    sky.appendChild(d);drops.push(d)}
+  function tick(t){if(!document.body.contains(sky))return;if(!t0)t0=t;const dt=Math.min(.05,(t-t0)/1000);t0=t;
+    if(alive&&t>next){spawn();next=t+520}
+    for(const d of drops){if(d.done)continue;d.y+=d.v*dt;d.a+=d.spin*dt;d.style.top=d.y+'px';d.style.transform=`rotate(${d.a}deg)`;if(d.y>350){d.done=true;d.remove()}}
+    if(alive||drops.some(d=>!d.done))requestAnimationFrame(tick)}
+  requestAnimationFrame(tick);
+}
+
+/* ---------- 8 more bonus games ---------- */
+const DIRT='background:var(--dirt);box-shadow:inset 0 12px 0 var(--grass),inset 0 -6px 0 var(--dirt2)';
+const STONE='background:var(--stone);box-shadow:inset 0 -6px 0 var(--stone2),inset 5px 5px 0 #a4a6ad';
+const H=(t,p)=>`<div class="step">Bonus game</div><h2>${t}</h2><p>${p}</p>`;
+const live=el=>document.body.contains(el);
+const shake=el=>el.animate&&el.animate([{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'none'}],{duration:200});
+const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const prizeId=()=>got.length%SQ.length;
+
+/* 3. Memory pairs */
+function matchGame(S){
+  const ids=shuf([...Array(SQ.length).keys()]).slice(0,4),cards=shuf([...ids,...ids]);let open=[],lock=false,done=0;
+  S.innerHTML=H('Squishy pairs','Flip two blocks at a time. Find all 4 matching pairs!')+`<div id="g" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:min(100%,420px)"></div>`;
+  const g=$('g'),back=`aspect-ratio:1;padding:6px;${DIRT}`;
+  g.innerHTML=cards.map((c,i)=>`<button data-i="${i}" aria-label="Hidden block" style="${back}"></button>`).join('');
+  g.onclick=e=>{const b=e.target.closest('button');if(!b||lock||b.dataset.open)return;b.dataset.open=1;b.style.cssText='aspect-ratio:1;padding:6px;background:#fff;box-shadow:inset 0 -5px 0 #e4d6c2';b.innerHTML=sq(cards[+b.dataset.i]);pop();open.push(b);
+    if(open.length<2)return;const [a,c]=open;open=[];
+    if(cards[+a.dataset.i]===cards[+c.dataset.i]){done++;tone('triangle',988,1318,.18);if(done===4){g.onclick=null;setTimeout(win,700)}}
+    else{lock=true;setTimeout(()=>{for(const x of [a,c]){delete x.dataset.open;x.innerHTML='';x.style.cssText=back}lock=false},850)}};
+}
+/* 4. Whack-a-squishy */
+function whackGame(S){
+  const goal=6;let hits=0,cur=-1,good=false,speed=1050,timer;
+  S.innerHTML=H('Squishy pop-up',`Tap the squishy when it pops out. Don't tap the stones! Get <b id="cg">${goal}</b> more.`)+`<div id="g" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:min(100%,360px)"></div>`;
+  const g=$('g');g.innerHTML=Array.from({length:9},(_,i)=>`<button data-i="${i}" aria-label="Hole" style="aspect-ratio:1;padding:10px;${DIRT}"></button>`).join('');const holes=[...g.children];
+  const hide=()=>{if(cur>=0)holes[cur].innerHTML='';cur=-1};
+  function step(){if(!live(g))return;const last=cur;hide();let n;do{n=Math.floor(Math.random()*9)}while(n===last);cur=n;good=Math.random()<.7;holes[n].innerHTML=good?sq(prizeId()):BLOCKS[0];holes[n].firstChild.style.animation='pop .2s';timer=setTimeout(step,speed);speed=Math.max(650,speed-40)}
+  timer=setTimeout(step,700);
+  g.onclick=e=>{const b=e.target.closest('button');if(!b||+b.dataset.i!==cur)return;clearTimeout(timer);
+    if(good){hits++;tone('sine',300,800,.12);}else{buzz();shake(b);if(hits>0)hits--}
+    $('cg').textContent=goal-hits;hide();if(hits>=goal){g.onclick=null;setTimeout(win,500)}else timer=setTimeout(step,400)};
+}
+/* 5. Unscramble the word she just spelled */
+function unscrambleGame(S){
+  const w=words[Math.min(level,words.length-1)].w;let order=shuf([...w].map((c,i)=>({c,i}))),pos=0;
+  if(w.length>1&&new Set(w).size>1)while(order.every((o,k)=>o.c===w[k]))order=shuf(order);
+  S.innerHTML=H('Fix the word','The letter blocks got jumbled! Tap them in the right order to build your word.')+`<div class="tiles" id="ans">${[...w].map(()=>'<span class="tile cover">?</span>').join('')}</div><div id="g" class="tiles"></div>`;
+  const g=$('g');g.innerHTML=order.map((o,k)=>`<button data-k="${k}" class="tile" style="padding:0;color:var(--ink)">${esc(o.c)}</button>`).join('');
+  g.onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const o=order[+b.dataset.k];
+    if(same(o.c,w[pos])){const t=$('ans').children[pos];t.className='tile ok';t.textContent=w[pos];b.disabled=true;b.style.visibility='hidden';pos++;pop();if(pos===w.length){g.onclick=null;tone('triangle',880,1320,.25);setTimeout(win,800)}}
+    else{buzz();shake(b)}};
+}
+/* 6. Copy the pattern */
+function simonGame(S){
+  const ids=shuf([...Array(SQ.length).keys()]).slice(0,4),notes=[392,494,587,698];let round=0,seq=[],pos=0,busy=true;
+  S.innerHTML=H('Copy the squishies','Watch which squishies light up, then tap them in the same order. Round <b id="rd">1</b> of 2.')+`<div id="g" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:min(100%,300px)"></div><button class="alt" id="again" type="button">Show me again</button>`;
+  const g=$('g');g.innerHTML=ids.map((id,i)=>`<button data-i="${i}" aria-label="${esc(SQ[id].n)}" style="aspect-ratio:1;padding:12px;background:#fff;box-shadow:inset 0 -6px 0 #e4d6c2;opacity:.7;transition:transform .15s">${sq(id)}</button>`).join('');const pads=[...g.children];
+  function flash(i){tone('triangle',notes[i],notes[i],.35,0,.1);const p=pads[i];p.style.opacity=1;p.style.background='#fff3a8';p.style.transform='scale(1.08)';setTimeout(()=>{p.style.opacity=.7;p.style.background='#fff';p.style.transform=''},380)}
+  function play(){busy=true;pos=0;seq.forEach((n,k)=>setTimeout(()=>live(g)&&flash(n),600+k*650));setTimeout(()=>busy=false,600+seq.length*650)}
+  function newRound(){seq=Array.from({length:3+round},()=>Math.floor(Math.random()*4));$('rd').textContent=round+1;play()}
+  g.onclick=e=>{const b=e.target.closest('button');if(!b||busy)return;const i=+b.dataset.i;flash(i);
+    if(i===seq[pos]){pos++;if(pos===seq.length){round++;busy=true;if(round>=2){g.onclick=null;setTimeout(win,700)}else setTimeout(()=>live(g)&&newRound(),800)}}
+    else{busy=true;setTimeout(()=>{if(!live(g))return;buzz();shake(g);setTimeout(()=>live(g)&&play(),500)},300)}};
+  $('again').onclick=()=>{if(!busy)play()};
+  newRound();
+}
+/* 7. Shell game: slow, arcing swaps so blocks never blur together */
+function shellGame(S){
+  let round=0,pos=[0,1,2],hide=0,busy=true;
+  S.innerHTML=H('Where did it go?','Watch the squishy hide under a block. Keep your eyes on it! Round <b id="rd">1</b> of 2.')+`<p id="say" style="font-weight:900;color:var(--pink);min-height:1.5em"></p><div id="g" style="position:relative;width:min(100%,420px);height:340px"></div>`;
+  const g=$('g'),say=t=>$('say').textContent=t,MID=Math.round(Math.min(420,g.clientWidth||420)*.24)+12;g.style.height=(MID*3)+'px';
+  g.innerHTML=[0,1,2].map(i=>`<button data-c="${i}" aria-label="Block" style="position:absolute;top:${MID}px;width:24%;aspect-ratio:1;padding:8px;left:${i*38}%;${DIRT}"></button>`).join('');const cups=[...g.children];
+  function look(c,on){const b=cups[c];b.style.background=on?'#fff':'var(--dirt)';b.style.boxShadow=on?'inset 0 -5px 0 #e4d6c2':'inset 0 12px 0 var(--grass),inset 0 -6px 0 var(--dirt2)';b.innerHTML=on?sq(prizeId()):''}
+  function start(){busy=true;$('rd').textContent=round+1;hide=Math.floor(Math.random()*3);look(hide,true);say('Remember where the squishy is...');
+    const sp=round?650:850,n=round?6:4;cups.forEach(c=>c.style.transition=`left ${sp}ms ease-in-out,top ${sp/2}ms ease-in-out`);
+    setTimeout(()=>{if(!live(g))return;look(hide,false);say('Watch closely!');let k=0;
+      const sw=()=>{if(!live(g))return;if(k++>=n){busy=false;say('Which block is it under? Tap it!');return}
+        const a=Math.floor(Math.random()*3);let b;do{b=Math.floor(Math.random()*3)}while(b===a);
+        [pos[a],pos[b]]=[pos[b],pos[a]];
+        cups[a].style.top='0px';cups[b].style.top=(MID*2)+'px';cups[a].style.zIndex=2;cups[b].style.zIndex=1;
+        cups.forEach((c,i)=>c.style.left=pos[i]*38+'%');tone('square',300,250,.05,0,.04);
+        setTimeout(()=>{cups[a].style.top=MID+'px';cups[b].style.top=MID+'px'},sp/2);
+        setTimeout(sw,sp+350)};
+      setTimeout(sw,600)},2200)}
+  g.onclick=e=>{const b=e.target.closest('button');if(!b||busy)return;busy=true;const c=+b.dataset.c;look(hide,true);
+    if(c===hide){squishSound();say('You found it!');round++;if(round>=2)setTimeout(win,1300);else setTimeout(()=>{if(live(g)){look(hide,false);start()}},1500)}
+    else{buzz();shake(b);say('Not that one. There it is! Try again.');setTimeout(()=>{if(live(g)){look(hide,false);start()}},1800)}};
+  start();
+}
+/* 8. Stack the blocks: overhang gets chopped off, it speeds up, and a miss knocks a block off */
+function stackGame(S){
+  const goal=7,BH=34,TOP=300;let stack=[],x=0,w=110,dir=1,spd=190,t0=0,busy=false,done=false;
+  S.innerHTML=H('Build a tower',`Tap to drop each block. Any bit that hangs over the edge gets chopped off, so line them up! Miss completely and you lose a block. Stack <b id="cg">${goal}</b> more.`)+`<p id="say" style="font-weight:900;color:var(--pink);min-height:1.5em;margin:0"></p><div id="g" style="position:relative;width:min(100%,360px);height:370px;background:linear-gradient(#bfe6ff,#e8f6ff);border:4px solid var(--ink);border-radius:8px;overflow:hidden;touch-action:manipulation;cursor:pointer" aria-label="Tap to drop the block"></div>`;
+  const g=$('g'),gw=()=>g.clientWidth,say=t=>$('say').textContent=t;
+  const mk=(left,bottom,width,st)=>{const d=document.createElement('div');d.style.cssText=`position:absolute;left:${left}px;bottom:${bottom}px;width:${width}px;height:${BH}px;border-radius:3px;${st||DIRT}`;g.appendChild(d);return d};
+  const fall=(d,rot)=>{d.style.transition='bottom .6s ease-in,transform .6s';requestAnimationFrame(()=>{d.style.bottom='-80px';d.style.transform=`rotate(${rot}deg)`});setTimeout(()=>d.remove(),650)};
+  const bx=(gw()-w)/2;stack.push({x:bx,w,el:mk(bx,0,w,STONE)});
+  let mover;const newMover=()=>{w=stack[stack.length-1].w;dir=Math.random()<.5?1:-1;x=dir>0?0:gw()-w;mover=mk(x,TOP,w);busy=false};newMover();
+  const left=()=>$('cg').textContent=goal-(stack.length-1);
+  function drop(){busy=true;const top=stack[stack.length-1],h=BH*stack.length;mover.style.transition='bottom .2s ease-in';mover.style.bottom=h+'px';
+    setTimeout(()=>{const L=Math.max(x,top.x),R=Math.min(x+w,top.x+top.w),ov=R-L;
+      if(Math.abs(x-top.x)<=5){mover.style.left=top.x+'px';stack.push({x:top.x,w:top.w,el:mover});tone('triangle',988,1568,.2);say('Perfect!')}
+      else if(ov>=10){const cutL=x<top.x,cw=w-ov;const cut=mk(cutL?x:R,h,cw);fall(cut,cutL?-50:50);mover.style.left=L+'px';mover.style.width=ov+'px';stack.push({x:L,w:ov,el:mover});thunk();say(ov<40?'Careful, it\'s getting thin!':'')}
+      else{buzz();fall(mover,x>top.x?40:-40);if(stack.length>1){const lost=stack.pop();fall(lost.el,x>top.x?-30:30);say('Oops! You lost a block.')}else say('Missed! Try again.')}
+      left();
+      if(stack.length-1>=goal){done=true;const t=stack[stack.length-1],p=document.createElement('div'),pw=Math.min(70,Math.max(40,t.w));p.style.cssText=`position:absolute;left:${t.x+t.w/2-pw/2}px;bottom:${BH*stack.length}px;width:${pw}px;animation:pop .4s`;p.innerHTML=sq(prizeId());g.appendChild(p);say('You did it!');squishSound();setTimeout(win,1700);return}
+      if(stack.length>1)spd=Math.min(380,190+(stack.length-1)*30);
+      setTimeout(()=>{if(live(g))newMover()},350)},220)}
+  g.onclick=()=>{if(!busy&&!done)drop()};
+  function tick(t){if(!live(g)||done)return;if(!t0)t0=t;const dt=Math.min(.05,(t-t0)/1000);t0=t;
+    if(!busy&&mover){x+=dir*spd*dt;if(x<0){x=0;dir=1}if(x>gw()-w){x=gw()-w;dir=-1}mover.style.left=x+'px'}requestAnimationFrame(tick)}
+  requestAnimationFrame(tick);
+}
+/* 9. Spot the odd one out: same squishy, one has a small difference. Gets subtler each round. */
+function oddGame(S){
+  const sizes=[9,12,16];let round=0;
+  const DIFFS=[
+    [{m:{noEar:1},need:'ears',t:'is missing its ears'},{m:{mouth:'o'},t:'has a surprised mouth'},{m:{mouth:'frown'},t:'is sad'},{m:{wink:1},t:'is winking'}],
+    [{m:{noBlush:1},t:'has no pink cheeks'},{m:{blush:'#3b8fd9'},t:'has blue cheeks'},{m:{noShine:1},t:'has no shiny spot'},{m:{mouth:'flat'},t:'has a straight mouth'},{m:{noEar:1},need:'ears',t:'is missing its ears'}],
+    [{m:{noSpark:1},t:'has no sparkle in its eyes'},{m:{bodyAmt:-28},t:'is a slightly darker colour'},{m:{blush:'#ff9a3b'},t:'has orange cheeks'},{m:{noShine:1},t:'has no shiny spot'},{m:{mouth:'flat'},t:'has a straight mouth'}]];
+  S.innerHTML=H('Spot the odd one','All the squishies look the same, but one is a tiny bit different. Can you find it? Round <b id="rd">1</b> of 3.')+`<p id="say" style="font-weight:900;color:var(--pink);min-height:1.5em;margin:0"></p><div id="g" style="display:grid;gap:6px;width:min(100%,400px)"></div>`;
+  const g=$('g'),say=t=>$('say').textContent=t;let diff;
+  function deal(){const n=sizes[round],a=Math.floor(Math.random()*SQ.length),hasEars=SQ[a].e!=='none';
+    const opts=DIFFS[round].filter(o=>!o.need||hasEars);diff=opts[Math.floor(Math.random()*opts.length)];
+    const m={...diff.m};if(m.bodyAmt){m.body=shade(SQ[a].c,m.bodyAmt);delete m.bodyAmt}
+    const odd=Math.floor(Math.random()*n);g.style.gridTemplateColumns=`repeat(${n===9?3:4},minmax(0,1fr))`;$('rd').textContent=round+1;say('');
+    g.innerHTML=Array.from({length:n},(_,i)=>`<button data-o="${i===odd?1:0}" aria-label="Squishy" style="aspect-ratio:1;padding:6px;background:#fff;box-shadow:inset 0 -5px 0 #e4d6c2">${i===odd?sq(a,m):sq(a)}</button>`).join('')}
+  g.onclick=e=>{const btn=e.target.closest('button');if(!btn||g.dataset.lock)return;
+    if(btn.dataset.o==='1'){tone('triangle',880,1320,.2);btn.style.background='#c6f2a8';say(`Well spotted! That one ${diff.t}.`);g.dataset.lock=1;round++;
+      setTimeout(()=>{if(!live(g))return;delete g.dataset.lock;if(round>=3){g.onclick=null;win()}else deal()},1500)}
+    else{buzz();shake(btn)}};
+  deal();
+}
+/* 10. Squish it! */
+function squishGame(S){
+  const goal=20;let p=0;
+  S.innerHTML=H('Squish it!','Tap the squishy as fast as you can to fill the bar before it drains away!')+`<div id="g" style="width:min(100%,300px)"><button id="big" aria-label="Squishy" style="display:block;width:210px;height:210px;padding:0;background:none;box-shadow:none;margin:0 auto">${sq(prizeId())}</button><div style="height:28px;background:#fff;border:4px solid var(--ink);border-radius:6px;overflow:hidden;margin-top:12px"><div id="bar" style="height:100%;width:0;background:var(--pink);transition:width .15s"></div></div></div>`;
+  const big=$('big'),bar=$('bar');
+  const iv=setInterval(()=>{if(!live(bar))return clearInterval(iv);if(p>0&&p<goal){p--;bar.style.width=p/goal*100+'%'}},800);
+  big.onclick=()=>{if(p>=goal)return;p++;bar.style.width=p/goal*100+'%';tone('sine',400+Math.random()*400,200+Math.random()*200,.12,0,.12);
+    big.animate&&big.animate([{transform:'scale(1.25,.7)'},{transform:'scale(.9,1.1)'},{transform:'none'}],{duration:220});
+    if(p>=goal){clearInterval(iv);squishSound();setTimeout(win,1200)}};
+}
+/* ---------- 6 more bonus games ---------- */
+const pool=()=>{const p=words.map(x=>x.w).filter(w=>w.length>=3);return p.length?p:['door','floor','friend','water']};
+/* 11. Letter balloons: pop letters in order to spell the word */
+function balloonGame(S){
+  const w=words[Math.min(level,words.length-1)].w;let pos=0,t0=0;
+  S.innerHTML=H('Letter balloons','Pop the balloons in the right order to spell your word!')+`<div class="tiles" id="ans">${[...w].map(()=>'<span class="tile cover">?</span>').join('')}</div><div id="sky" style="position:relative;width:min(100%,520px);height:340px;background:linear-gradient(#ffd9ec,#e8f6ff);border:4px solid var(--ink);border-radius:8px;overflow:hidden;touch-action:manipulation"></div>`;
+  const sky=$('sky'),cols=['#ff6fae','#ffc82e','#4dc8d0','#9a6ef0','#5fb33a','#ff7f50'],abc='abcdefghijklmnopqrstuvwxyz';
+  const letters=[...w].map(c=>({c,real:1}));for(let k=0;k<3;k++){let c;do{c=abc[Math.floor(Math.random()*26)]}while(w.toLowerCase().includes(c));letters.push({c})}
+  const bs=letters.map((o,k)=>{const b=document.createElement('button');b.textContent=o.c;b.style.cssText=`position:absolute;width:58px;height:70px;padding:0;min-height:0;border-radius:50% 50% 46% 46%;background:${cols[k%cols.length]};box-shadow:inset -6px -8px 0 #0002;font:900 28px Nunito,sans-serif;color:#fff;text-shadow:2px 2px 0 #0004`;
+    const str=document.createElement('span');str.style.cssText='position:absolute;left:28px;top:70px;width:2px;height:40px;background:#555';b.appendChild(str);
+    b.o=o;b.y=40+Math.random()*300;b.v=38+Math.random()*30;b.x=Math.random()*(sky.clientWidth-58);sky.appendChild(b);return b});
+  sky.onclick=e=>{const b=e.target.closest('button');if(!b||b.gone)return;
+    if(same(b.o.c,w[pos])&&b.o.real){b.gone=true;pop();tone('square',600,1200,.08);const t=$('ans').children[pos];t.className='tile ok';t.textContent=w[pos];pos++;b.style.transition='transform .2s,opacity .2s';b.style.transform='scale(1.6)';b.style.opacity=0;setTimeout(()=>b.remove(),200);if(pos===w.length){sky.onclick=null;setTimeout(win,700)}}
+    else{buzz();shake(b)}};
+  function tick(t){if(!live(sky))return;if(!t0)t0=t;const dt=Math.min(.05,(t-t0)/1000);t0=t;
+    for(const b of bs){if(b.gone)continue;b.y-=b.v*dt;if(b.y<-120){b.y=350;b.x=Math.random()*(sky.clientWidth-58)}b.style.transform=`translate(${b.x+Math.sin(t/600+b.v)*8}px,${b.y}px)`}
+    if(pos<w.length)requestAnimationFrame(tick)}
+  requestAnimationFrame(tick);
+}
+/* 12. Missing letter */
+function missingGame(S){
+  const list=shuf(pool()).slice(0,4);let round=0,w,gap;
+  S.innerHTML=H('Missing letter','A letter has fallen out! Tap the letter that fills the gap. Word <b id="rd">1</b> of 4.')+`<div id="wd" class="tiles"></div><div class="row"><button class="speak" type="button" id="hw">${SPK} Hear it</button></div><div id="g" class="tiles"></div>`;
+  function deal(){w=list[round];const idx=[...w].map((c,i)=>i),vow=idx.filter(i=>/[aeiouy]/i.test(w[i]));gap=(Math.random()<.6&&vow.length?vow:idx)[Math.floor(Math.random()*(Math.random()<.6&&vow.length?vow.length:idx.length))];
+    if(gap==null||gap>=w.length)gap=Math.floor(Math.random()*w.length);
+    $('rd').textContent=round+1;$('wd').innerHTML=[...w].map((c,i)=>i===gap?'<span class="tile hot">?</span>':`<span class="tile">${esc(c)}</span>`).join('');
+    const right=w[gap].toLowerCase(),opts=new Set([right]),pref='aeiouyrlst';while(opts.size<3){const c=Math.random()<.6?pref[Math.floor(Math.random()*pref.length)]:'abcdefghijklmnopqrstuvwxyz'[Math.floor(Math.random()*26)];opts.add(c)}
+    $('g').innerHTML=shuf([...opts]).map(c=>`<button class="tile" data-c="${c}" style="padding:0;color:var(--ink)">${c}</button>`).join('')}
+  $('hw').onclick=()=>speak(w);
+  const G=$('g');G.onclick=e=>{const b=e.target.closest('button');if(!b||$('g').dataset.lock)return;
+    if(same(b.dataset.c,w[gap])){const t=$('wd').children[gap];t.className='tile ok';t.textContent=w[gap];b.classList.add('ok');tone('triangle',880,1320,.2);$('g').dataset.lock=1;round++;
+      setTimeout(()=>{if(!live(G))return;delete G.dataset.lock;if(round>=4)win();else deal()},900)}
+    else{buzz();shake(b);b.classList.add('bad')}};
+  deal();
+}
+/* 13. Squishy jump: tap to jump over blocks */
+function jumpGame(S){
+  const goal=8;let cleared=0,y=0,vy=0,t0=0,spd=210,next=900,done=false,hurt=0;
+  S.innerHTML=H('Squishy jump',`Tap (or press space) to jump over the blocks! Jump <b id="cg">${goal}</b> more.`)+`<div id="g" style="position:relative;width:min(100%,560px);height:240px;background:linear-gradient(#9fdcff,#e8f6ff 70%);border:4px solid var(--ink);border-radius:8px;overflow:hidden;touch-action:manipulation;cursor:pointer" aria-label="Tap to jump"><div style="position:absolute;left:0;right:0;bottom:0;height:34px;background:linear-gradient(var(--grass) 0 9px,var(--dirt) 9px)"></div></div>`;
+  const g=$('g'),me=document.createElement('div');me.style.cssText='position:absolute;left:40px;bottom:34px;width:56px;height:56px';me.innerHTML=sq(prizeId());me.firstChild.style.width='100%';g.appendChild(me);
+  const obs=[];
+  function jump(){if(done)return;if(y<=0.5){vy=620;tone('sine',300,700,.15,0,.1)}}
+  g.onclick=jump;const key=e=>{if(!live(g)){document.removeEventListener('keydown',key);return}if(e.code==='Space'){e.preventDefault();jump()}};document.addEventListener('keydown',key);
+  function spawn(){const tall=cleared>=4&&Math.random()<.35,h=tall?62:40,d=document.createElement('div'),[tp,b,dk]=BLK[Math.floor(Math.random()*BLK.length)];d.style.cssText=`position:absolute;bottom:34px;width:40px;height:${h}px;border-radius:3px;background:${b};box-shadow:inset 0 8px 0 ${tp},inset 0 -5px 0 ${dk}`;d.x=g.clientWidth;d.h=h;g.appendChild(d);obs.push(d)}
+  function tick(t){if(!live(g))return;if(!t0)t0=t;const dt=Math.min(.04,(t-t0)/1000);t0=t;
+    vy-=1700*dt;y=Math.max(0,y+vy*dt);if(y===0)vy=Math.max(vy,0);me.style.bottom=(34+y)+'px';me.style.transform=y>0?'scale(.95,1.08)':'';
+    if(hurt>0){hurt-=dt;me.style.opacity=Math.floor(hurt*10)%2?.4:1}else me.style.opacity=1;
+    if(!done){next-=dt*1000;if(next<=0){spawn();next=900+Math.random()*900-cleared*40}}
+    for(const d of obs){if(d.gone)continue;d.x-=spd*dt;d.style.left=d.x+'px';
+      if(!d.hit&&hurt<=0&&d.x<40+48&&d.x+40>40+8&&y<d.h-6){d.hit=true;hurt=1;buzz();if(cleared>0)cleared--;$('cg').textContent=goal-cleared}
+      if(!d.passed&&d.x+40<40){d.passed=true;if(!d.hit&&!done){cleared++;pop();$('cg').textContent=Math.max(0,goal-cleared);spd+=12;if(cleared>=goal){done=true;squishSound();setTimeout(win,1300)}}}
+      if(d.x<-50){d.gone=true;d.remove()}}
+    requestAnimationFrame(tick)}
+  requestAnimationFrame(tick);
+}
+/* 14. Colour sort */
+function sortGame(S){
+  const BOX=[{n:'pink',c:'#ffb3d1'},{n:'yellow',c:'#ffe08a'},{n:'blue',c:'#9fd2ff'}];let sel=null,left=6;
+  const items=shuf([0,0,1,1,2,2]).map(k=>({k,d:Math.floor(Math.random()*SQ.length)}));
+  S.innerHTML=H('Colour sort','Tap a squishy, then tap the box that matches its colour!')+`<div id="g" style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;width:min(100%,520px)"></div><div id="bx" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:min(100%,520px)"></div>`;
+  $('g').innerHTML=items.map((it,i)=>`<button data-i="${i}" aria-label="${BOX[it.k].n} squishy" style="aspect-ratio:1;padding:4px;background:#fff;box-shadow:inset 0 -4px 0 #e4d6c2">${sq(it.d,{body:BOX[it.k].c})}</button>`).join('');
+  $('bx').innerHTML=BOX.map((b,k)=>`<button data-k="${k}" style="min-height:110px;padding:8px;background:${b.c};box-shadow:inset 0 -8px 0 #0002,0 0 0 4px var(--ink);color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:4px"><b>${b.n}</b><span class="in" style="display:flex;flex-wrap:wrap;justify-content:center;gap:2px"></span></button>`).join('');
+  $('g').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(sel)sel.style.outline='';sel=b;b.style.outline='4px solid var(--pink)';pop()};
+  $('bx').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(!sel){shake($('g'));return}const it=items[+sel.dataset.i];
+    if(it.k===+b.dataset.k){tone('triangle',700+it.k*200,1200,.15);const m=document.createElement('span');m.style.width='32px';m.innerHTML=sq(it.d,{body:BOX[it.k].c});m.firstChild.style.width='100%';b.querySelector('.in').appendChild(m);sel.disabled=true;sel.style.visibility='hidden';sel=null;if(--left===0)setTimeout(win,600)}
+    else{buzz();shake(b)}};
+}
+/* 15. Which spelling is right? */
+function misspell(w){const L=[...w],i=Math.floor(Math.random()*L.length),r=Math.random(),V='aeiou';
+  if(r<.25&&L.length>2){const j=Math.min(i,L.length-2);[L[j],L[j+1]]=[L[j+1],L[j]]}
+  else if(r<.5&&L.length>3)L.splice(i,1);
+  else if(r<.7)L.splice(i,0,L[i]);
+  else{const vs=L.map((c,k)=>k).filter(k=>V.includes(L[k].toLowerCase()));const k=vs.length?vs[Math.floor(Math.random()*vs.length)]:i;let n;do{n=V[Math.floor(Math.random()*5)]}while(n===L[k].toLowerCase());L[k]=n}
+  return L.join('')}
+function whichGame(S){
+  const list=shuf(pool()).slice(0,4);let round=0,w;
+  S.innerHTML=H('Which is right?','Only one of these is spelled correctly. Can you spot it? Word <b id="rd">1</b> of 4.')+`<div class="row"><button class="speak" type="button" id="hw">${SPK} Hear the word</button></div><div id="g" style="display:grid;gap:10px;width:min(100%,380px)"></div>`;
+  function deal(){w=list[round];$('rd').textContent=round+1;const o=new Set([w]);let n=0;while(o.size<3&&n++<50){const m=misspell(w);if(m.toLowerCase()!==w.toLowerCase())o.add(m)}
+    $('g').innerHTML=shuf([...o]).map(x=>`<button class="alt" data-ok="${x===w?1:0}" style="font:900 30px Nunito,sans-serif;letter-spacing:2px;min-height:64px">${esc(x)}</button>`).join('')}
+  $('hw').onclick=()=>speak(w);
+  const G=$('g');G.onclick=e=>{const b=e.target.closest('button');if(!b||$('g').dataset.lock)return;
+    if(b.dataset.ok==='1'){b.style.background='#c6f2a8';tone('triangle',880,1320,.2);$('g').dataset.lock=1;round++;setTimeout(()=>{if(!live(G))return;delete G.dataset.lock;if(round>=4)win();else deal()},900)}
+    else{buzz();shake(b);b.style.background='#ffc2c2';b.style.textDecoration='line-through'}};
+  deal();
+}
+/* 16. Maze: collect 3 gems, then reach the chest */
+function mazeGame(S){
+  const N=7;let grid,me,gems,chest;
+  function build(){for(let tries=0;tries<200;tries++){grid=Array.from({length:N*N},(_,i)=>i!==0&&i!==N*N-1&&Math.random()<.3?1:0);
+      const seen=new Set([0]),q=[0];while(q.length){const c=q.shift(),x=c%N,y=Math.floor(c/N);for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,n=ny*N+nx;if(nx>=0&&ny>=0&&nx<N&&ny<N&&!grid[n]&&!seen.has(n)){seen.add(n);q.push(n)}}}
+      if(seen.has(N*N-1)&&seen.size>N*N*.5){const cells=shuf([...seen].filter(c=>c!==0&&c!==N*N-1));gems=new Set(cells.slice(0,3));return}}
+    grid=Array(N*N).fill(0);gems=new Set([10,24,38])}
+  build();me=0;chest=N*N-1;
+  S.innerHTML=H('Treasure maze','Move the squishy with the arrows. Collect all 3 gems, then reach the treasure chest! Gems left: <b id="cg">3</b>')+`<div id="g" style="display:grid;grid-template-columns:repeat(${N},minmax(0,1fr));gap:3px;width:min(100%,380px);touch-action:manipulation"></div>
+  <div style="display:grid;grid-template-columns:repeat(3,64px);gap:6px;justify-content:center"><span></span><button type="button" data-d="0,-1" aria-label="Up">&#9650;</button><span></span><button type="button" data-d="-1,0" aria-label="Left">&#9664;</button><span></span><button type="button" data-d="1,0" aria-label="Right">&#9654;</button><span></span><button type="button" data-d="0,1" aria-label="Down">&#9660;</button><span></span></div>`;
+  const g=$('g'),GEM='<svg viewBox="0 0 10 10"><polygon points="5,1 9,4 5,9 1,4" fill="#4de0e0" stroke="#1a6a6a"/></svg>',CH='<svg viewBox="0 0 10 10" shape-rendering="crispEdges"><rect x="1" y="3" width="8" height="6" fill="#a0703c" stroke="#5a3a18"/><rect x="1" y="3" width="8" height="2" fill="#c48a50"/><rect x="4" y="4" width="2" height="3" fill="#ffc82e"/></svg>';
+  function draw(){g.innerHTML=grid.map((wall,i)=>`<div data-i="${i}" style="aspect-ratio:1;border-radius:3px;padding:2px;${wall?STONE:'background:#b8e890;box-shadow:inset 0 -3px 0 #8cc46a'}">${i===me?sq(prizeId()):gems.has(i)?GEM:i===chest?CH:''}</div>`).join('')}
+  function move(dx,dy){const x=me%N,y=Math.floor(me/N),nx=x+dx,ny=y+dy,n=ny*N+nx;if(nx<0||ny<0||nx>=N||ny>=N||grid[n]){thunk();shake(g);return}
+    me=n;tone('sine',500,600,.05,0,.06);if(gems.has(n)){gems.delete(n);tone('triangle',1318,1318,.12);$('cg').textContent=gems.size}
+    draw();if(me===chest){if(gems.size){buzz();$('cg').textContent=gems.size+' (get them all first!)'}else{g.onclick=null;document.removeEventListener('keydown',key);squishSound();setTimeout(win,1200)}}}
+  S.querySelectorAll('button[data-d]').forEach(b=>b.onclick=()=>{const [dx,dy]=b.dataset.d.split(',').map(Number);move(dx,dy)});
+  g.onclick=e=>{const c=e.target.closest('[data-i]');if(!c)return;const i=+c.dataset.i,dx=i%N-me%N,dy=Math.floor(i/N)-Math.floor(me/N);if(Math.abs(dx)+Math.abs(dy)===1)move(dx,dy)};
+  const key=e=>{if(!live(g)){document.removeEventListener('keydown',key);return}const m={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];if(m){e.preventDefault();move(...m)}};document.addEventListener('keydown',key);
+  draw();
+}
+const GAMES=[mineGame,catchGame,matchGame,whackGame,unscrambleGame,simonGame,shellGame,stackGame,oddGame,squishGame,balloonGame,missingGame,jumpGame,sortGame,whichGame,mazeGame];
+const GN=['Dig for the squishy','Squishy rain','Squishy pairs','Squishy pop-up','Fix the word','Copy the squishies','Where did it go?','Build a tower','Spot the odd one','Squish it!','Letter balloons','Missing letter','Squishy jump','Colour sort','Which is right?','Treasure maze'];
+let testGame=null,prevStage='look';
+$('gameBtns').innerHTML=GN.map((n,i)=>`<button class="alt" type="button" data-g="${i}">${i+1}. ${n}</button>`).join('');
+$('gameBtns').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(testGame==null)prevStage=stage==='game'?'look':stage;testGame=+b.dataset.g;stage='game';$('parent').classList.remove('on');render();window.scrollTo(0,0)};
+
+$('parentBtn').onclick=()=>{$('lvlSel').innerHTML=Array.from({length:nGroups()},(_,g)=>`<option value="${g}">Level ${g+1}: ${WN[g%WN.length]}</option>`).join('');$('lvlSel').value=String(gOf(Math.min(level,Math.max(0,words.length-1))));{const done=words.filter(x=>x.w in stats),first=done.filter(x=>!stats[x.w]),hard=done.filter(x=>stats[x.w]).sort((a,b)=>stats[b.w]-stats[a.w]);
+  {const tl=(prog[active]?.tests||[]).slice(-3);$('reportT').innerHTML=tl.length?'Recent tests: '+tl.map(t=>`<b>${t.s}/${t.n}</b> (${esc(t.d)})`).join(', '):''}
+  $('report').innerHTML=done.length?`<p style="margin:0 0 6px"><b>${done.length}</b> of ${words.length} words spelled. <b>${first.length}</b> right first time, <b>${sparkle.length}</b> sparkly squishies.</p>${hard.length?`<p style="margin:0">Words that needed extra tries: ${hard.map(x=>`<b>${esc(x.w)}</b> (${stats[x.w]+1} goes)`).join(', ')}</p>`:'<p style="margin:0">Every word so far was right first time!</p>'}`:'No words spelled yet.'}fillVoices();$('rateIn').value=rate;$('rateOut').textContent=Math.round(rate*100)+'%';$('lowerChk').checked=ignoreCase;closeEditor();$('parent').classList.add('on')};
+$('closeParent').onclick=()=>$('parent').classList.remove('on');
+$('saveWords').onclick=()=>{level=0;stage='look';tries=0;known=[];tricky=false;save();$('parent').classList.remove('on');render();window.scrollTo(0,0)};
+$('lowerChk').onchange=()=>{ignoreCase=$('lowerChk').checked;store.set('ic',ignoreCase)};
+/* ---------- list manager ---------- */
+let ed=null;
+function drawLists(){$('listsBox').innerHTML=lists.map(l=>{const ws=parse(l.raw),p=prog[l.id]||{},lv=Math.min(p.level||0,ws.length),nl=Math.max(1,Math.ceil(ws.length/GROUP)),t=(p.tests||[]).slice(-1)[0];
+  return `<div class="lrow ${l.id===active?'on':''}"><div><b>${esc(l.name)}</b> ${l.id===active?'<span class="tag">Playing now</span>':''}<br><span class="hint">${ws.length} word${ws.length===1?'':'s'} · ${ws.length&&lv>=ws.length?'All finished!':`Level ${gOf(lv)+1} of ${nl}`}${t?` · Last test ${t.s}/${t.n}`:''}</span></div><div class="row"><button type="button" data-play="${esc(l.id)}" ${l.id===active?'disabled style="opacity:.5"':''}>Play</button><button class="alt" type="button" data-edit="${esc(l.id)}">Edit</button></div></div>`}).join('')+`<button type="button" class="pink" id="newList">+ New list</button>`}
+function closeEditor(){ed=null;$('editor').hidden=true;$('listsBox').hidden=false;drawLists()}
+function syncEd(){if(!ed)return;ed.name=$('edName').value;$('edRows').querySelectorAll('.erow').forEach((r,k)=>{ed.rows[k]={w:r.querySelector('.ew').value,s:r.querySelector('.es').value}})}
+function drawEd(){$('edRows').innerHTML=ed.rows.map((r,k)=>`<div class="erow"><span class="n">${k+1}</span><input class="ew" value="${esc(r.w)}" placeholder="Word" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Word ${k+1}"><input class="es" value="${esc(r.s)}" placeholder="Sentence (optional)" aria-label="Sentence for word ${k+1}"><span class="bt"><button class="alt" type="button" data-up="${k}" aria-label="Move up">&#9650;</button><button class="alt" type="button" data-dn="${k}" aria-label="Move down">&#9660;</button><button class="alt" type="button" data-del="${k}" aria-label="Remove word">&#10005;</button></span></div>`).join('')||'<p class="hint">No words yet. Tap "Add a word" or "Paste lots of words".</p>';
+  $('edDel').style.display=ed.isNew||lists.length<2?'none':'';$('edDel').textContent='Delete list';$('edDel').dataset.sure=''}
+function openEditor(id){const l=lists.find(x=>x.id===id);ed=l?{id:l.id,name:l.name,rows:parse(l.raw).map(x=>({w:x.w,s:x.s})),isNew:false}:{id:'l'+Date.now(),name:`Week ${lists.length+1} spellings`,rows:[{w:'',s:''},{w:'',s:''},{w:'',s:''}],isNew:true};
+  $('listsBox').hidden=true;$('editor').hidden=false;$('edName').value=ed.name;$('edMsg').textContent='';$('edBulk').hidden=true;drawEd();if(ed.isNew)$('edName').select()}
+$('listsBox').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.id==='newList')return openEditor(null);
+  if(b.dataset.edit)return openEditor(b.dataset.edit);
+  if(b.dataset.play){save();loadList(b.dataset.play);$('parent').classList.remove('on');render();window.scrollTo(0,0)}};
+$('edRows').onclick=e=>{const b=e.target.closest('button');if(!b)return;syncEd();const R=ed.rows;
+  if(b.dataset.up){const k=+b.dataset.up;if(k>0)[R[k-1],R[k]]=[R[k],R[k-1]]}
+  else if(b.dataset.dn){const k=+b.dataset.dn;if(k<R.length-1)[R[k+1],R[k]]=[R[k],R[k+1]]}
+  else if(b.dataset.del)R.splice(+b.dataset.del,1);drawEd()};
+$('edAdd').onclick=()=>{syncEd();ed.rows.push({w:'',s:''});drawEd();const ins=$('edRows').querySelectorAll('.ew');ins[ins.length-1].focus()};
+$('edBulkBtn').onclick=()=>{$('edBulk').hidden=!$('edBulk').hidden;if(!$('edBulk').hidden)$('edBulkIn').focus()};
+$('edBulkAdd').onclick=()=>{syncEd();const add=parse($('edBulkIn').value);ed.rows=ed.rows.filter(r=>r.w.trim()).concat(add.map(x=>({w:x.w,s:x.s})));$('edBulkIn').value='';$('edBulk').hidden=true;drawEd()};
+$('edCancel').onclick=closeEditor;
+$('edDel').onclick=()=>{const b=$('edDel');if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Tap again to delete';b.style.background='#ffc2c2';return}
+  lists=lists.filter(l=>l.id!==ed.id);delete prog[ed.id];store.set('lists',lists);store.set('prog',prog);if(active===ed.id){loadList(lists[0].id);render()}closeEditor()};
+$('edSave').onclick=()=>{syncEd();const rows=ed.rows.map(r=>({w:r.w.replace(/\|/g,'').trim(),s:r.s.replace(/\|/g,'').trim()})).filter(r=>r.w);
+  if(!rows.length){$('edMsg').textContent='Add at least one word first.';return}
+  const newRaw=rows.map(r=>r.s?`${r.w} | ${r.s}`:r.w).join('\n'),name=ed.name.trim()||'My spellings';
+  if(ed.isNew){lists.push({id:ed.id,name,raw:newRaw});store.set('lists',lists);save();loadList(ed.id);save();closeEditor();$('parent').classList.remove('on');render();window.scrollTo(0,0);return}
+  const l=lists.find(x=>x.id===ed.id),changed=l.raw!==newRaw;l.name=name;l.raw=newRaw;if(changed){prog[l.id]={...(prog[l.id]||{}),level:0}}store.set('lists',lists);store.set('prog',prog);
+  if(l.id===active){if(changed){loadList(l.id)}render()}closeEditor()};
+/* ---------- spelling test ---------- */
+$('testBtn').onclick=()=>{if(stage==='test')return;T=null;stage='testsetup';testGame=null;render();window.scrollTo(0,0)};
+$('lvlGo').onclick=()=>{level=+$('lvlSel').value*GROUP;stage='look';tries=0;known=[];tricky=false;testGame=null;save();$('parent').classList.remove('on');render();window.scrollTo(0,0)};
+$('resetAll').onclick=()=>{got=[];bigs=[];store.set('bigs',bigs);bigKeys=[];store.set('bigKeys',bigKeys);sparkle=[];store.set('sparkle',sparkle);stats={};store.set('stats',stats);save();render()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('parent').classList.remove('on')});
+try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=fillVoices}catch(e){}
+$('voiceSel').onchange=e=>{voicePref=e.target.value;store.set('voice',voicePref);speak('Hello! Let\'s practise our spellings.')};
+$('testVoice').onclick=()=>speak('Hello! Let\'s practise our spellings. Because. I smiled because I was happy.');
+$('rateIn').oninput=e=>{rate=+e.target.value;$('rateOut').textContent=Math.round(rate*100)+'%';store.set('rate',rate)};
+document.addEventListener('pointerdown',function un(){actx();try{if(window.speechSynthesis){speechSynthesis.resume()}}catch(e){}document.removeEventListener('pointerdown',un)},true);
+$('soundCheck').onclick=()=>{beep(660,.15);beep(880,.15,.18);speak('Sound check. Can you hear me?');const c=actx(),n=voices().length;
+  $('soundOut').textContent=`Sound effects: ${c?c.state:'not supported'}. Voices found: ${n}${n?'':' (none yet, try again in a moment)'}. Speech: ${window.speechSynthesis?'supported':'not supported'}.`};
+render();
+}
+</script>
+</body>
+</html>
