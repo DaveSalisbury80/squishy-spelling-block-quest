@@ -27,6 +27,18 @@ Dig for the squishy · Squishy rain · Squishy pairs · Squishy pop-up · Fix th
 
 Every bonus game has a skip button.
 
+### Tricky word warm-ups
+
+Words the child struggled with come back for review a day later, then after 2, 4 and 7 days as they get stronger. Each session can start with a short warm-up of up to 4 review words, with a squishy for finishing it. A word counts as **mastered** once it has been spelled right first time on 3 different days.
+
+### Daily streak
+
+The header shows the last 7 days and the current streak. Every 5 days in a row wins a sparkly squishy.
+
+### Squishy friends
+
+The child's four most recent squishies hop along the bottom of the word screens. They speed up to celebrate a correct spelling and slow down after a miss.
+
 ### Spelling test
 
 The **Spelling test** button runs a school-style test with no hints. It can cover all the words or one level, in order or mixed up. The results show a score, stars and each word marked right or wrong, with an option to re-test the missed words. Full marks win a sparkly squishy.
@@ -38,6 +50,7 @@ Open the **Grown-ups** panel to:
 - Create, edit, reorder and delete **spelling lists**, one per week. Each list keeps its own progress.
 - Paste a whole list at once, one word per line. Add an optional sentence after a `|`, for example `because | I smiled because I was happy.`
 - Choose the read-aloud **voice** and speed, and run a **sound check**.
+- **Record your own voice** for each word, so the game plays your voice instead of the device's. Recording needs the website version and microphone permission. Recordings are saved on that device only.
 - **Jump to a level**, restart a list, or clear the squishy collection.
 - See a **progress report**: words spelled, words right first time, words that needed extra tries, and recent test scores.
 - Try any bonus game without affecting progress.

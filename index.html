@@ -26,10 +26,14 @@ header h1{font-size:clamp(16px,3.6vw,26px);margin:0;color:#fff;text-shadow:3px 3
 .hud{display:flex;gap:10px;align-items:center}
 .count{background:#fff;border-radius:6px;padding:6px 12px;display:flex;align-items:center;gap:6px;font-weight:900;box-shadow:inset 0 -4px 0 #d8cbb8}
 .count svg{width:30px;height:30px}
+.sdays{display:flex;gap:3px}.sdays b{width:9px;height:16px;border-radius:2px;background:#e4d6c2}.sdays b.on{background:var(--grass);box-shadow:inset 0 4px 0 #8fd46a}
+#toast{position:fixed;left:50%;top:14px;transform:translate(-50%,-160%);z-index:20;background:#fff;border:5px solid var(--gold);border-radius:12px;padding:12px 18px;display:flex;gap:12px;align-items:center;font-weight:900;box-shadow:0 8px 0 #d9a10e;transition:transform .4s;max-width:calc(100% - 24px)}
+#toast.on{transform:translate(-50%,0)}#toast svg{width:60px;flex:none}
 </style>
 <header>
   <h1>Squishy Spelling<br>Block Quest</h1>
   <div class="hud">
+    <div class="count" id="streak" title="Days in a row"></div>
     <div class="count" title="Squishies collected"><span id="hudSq"></span><span id="hudN">0</span></div>
     <button class="pink" id="testBtn">Spelling test</button>
     <button class="alt" id="parentBtn">Grown-ups</button>
@@ -56,10 +60,20 @@ header h1{font-size:clamp(16px,3.6vw,26px);margin:0;color:#fff;text-shadow:3px 3
 .bigrow .slot svg{width:100%}
 </style>
 <nav class="map" id="map" aria-label="Levels"></nav>
+<div id="toast" role="status"></div>
 
 <style>
 main{max-width:1000px;margin:0 auto;padding:0 16px 24px}
 .stage{background:var(--card);border-radius:10px;border:6px solid var(--dirt2);box-shadow:0 8px 0 var(--dirt2);padding:clamp(18px,4vw,36px);min-height:420px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:18px;position:relative;overflow:hidden}
+.stage{padding-bottom:92px}
+.parade{position:absolute;left:0;right:0;bottom:22px;height:50px;pointer-events:none;overflow:hidden}
+.parade{--dur:14s}.parade span{position:absolute;bottom:2px;width:44px;animation:run var(--dur) linear infinite}
+.parade i{display:block;animation:hop .45s ease-in-out infinite alternate}
+.parade svg{width:100%;display:block}
+@keyframes run{from{left:-56px}to{left:100%}}
+@keyframes hop{from{transform:translateY(0) scale(1.06,.94)}to{transform:translateY(-12px) scale(.95,1.05)}}
+.parade.yay{--dur:7s}.parade.yay i{animation-duration:.2s}
+.parade.sad{--dur:26s}.parade.sad i{animation-duration:.9s}
 .stage::before{content:"";position:absolute;left:0;right:0;bottom:0;height:22px;background:linear-gradient(var(--grass) 0 8px,var(--dirt) 8px)}
 .step{font:11px "Press Start 2P",monospace;color:var(--dirt2);letter-spacing:.5px}
 .stage h2{font-size:clamp(16px,3.4vw,24px);margin:0}
@@ -129,6 +143,19 @@ input.tile{border:0;padding:0;text-align:center;color:var(--ink);background:#fff
 @media(max-width:560px){.erow{grid-template-columns:26px minmax(0,1fr) auto}.erow .bt{grid-row:1;grid-column:3}.erow .es{grid-column:2/-1}}
 .panel input[type=checkbox]{width:22px;height:22px}
 </style>
+<div class="overlay" id="recOv" role="dialog" aria-modal="true" aria-labelledby="recT" style="z-index:12">
+  <div class="panel" style="text-align:center">
+    <h2 id="recT">Record my voice</h2>
+    <p class="hint">Say the word, then the sentence, then the word again. For example: "because. I smiled because I was happy. because."</p>
+    <div id="recWord" style="font:900 44px Nunito,sans-serif;margin:8px 0"></div>
+    <p id="recSent" style="margin:0 0 6px"></p>
+    <p id="recState" style="font-weight:900;min-height:1.5em"></p>
+    <div class="row"><button class="pink" type="button" id="recBtn">Record</button><button class="speak" type="button" id="recPlay">Play</button><button class="alt" type="button" id="recDel">Delete</button></div>
+    <div class="row" style="margin-top:10px"><button class="alt" type="button" id="recPrev">Previous word</button><button type="button" id="recNext">Next word</button></div>
+    <p id="recProg" class="hint"></p>
+    <button class="alt" type="button" id="recClose">Done</button>
+  </div>
+</div>
 <div class="overlay" id="parent" role="dialog" aria-modal="true" aria-labelledby="pTitle">
   <div class="panel">
     <h2 id="pTitle">Spelling lists</h2>
@@ -152,10 +179,14 @@ input.tile{border:0;padding:0;text-align:center;color:var(--ink);background:#fff
     <div class="row" style="justify-content:flex-start;align-items:center"><button class="alt" type="button" id="soundCheck">Sound check</button><span class="hint" id="soundOut"></span></div>
     <label>Speed <input type="range" id="rateIn" min="0.5" max="1.2" step="0.05" style="flex:1"> <span id="rateOut"></span></label>
     <p class="hint">Voice and speed save straight away. The voices listed are the ones installed on this device.</p>
+    <h2 style="margin-top:18px">Record my voice</h2>
+    <p class="hint">Record yourself saying each word, and the game will play your voice instead of the device's voice. Recording works on the website version, not inside the Claude app.</p>
+    <div class="row" style="justify-content:flex-start;align-items:center"><button class="pink" type="button" id="recOpen">Record my voice</button><span class="hint" id="recCount"></span></div>
+    <label><input type="checkbox" id="useRecChk"> Use my recordings when there is one</label>
     <h2 style="margin-top:18px">Jump to a level</h2>
     <div class="row" style="justify-content:flex-start;align-items:center"><select id="lvlSel" aria-label="Level" style="font:600 16px Nunito,sans-serif;min-height:48px;padding:8px;border:3px solid var(--ink);border-radius:6px;max-width:100%"></select><button type="button" id="lvlGo">Go</button></div>
     <h2 style="margin-top:18px">Progress</h2>
-    <div id="report" class="hint"></div><div id="reportT" class="hint" style="margin-top:6px"></div>
+    <div id="report" class="hint"></div><div id="reportT" class="hint" style="margin-top:6px"></div><div id="reportR" class="hint" style="margin-top:6px"></div>
     <h2 style="margin-top:18px">Try the bonus games</h2>
     <p class="hint">Play any game straight away. Practice games don't give a squishy or skip a level.</p>
     <div class="row" id="gameBtns" style="justify-content:flex-start"></div>
@@ -281,8 +312,30 @@ let words=parse(raw),stage='look',tries=0,last='';
 let lists=store.get('lists',null),active=store.get('active','y2'),prog=store.get('prog',{}),bigKeys=store.get('bigKeys',null),lastBig=0,T=null;
 if(!lists){lists=[{id:'y2',name:'Year 2 tricky words',raw}];active='y2';prog={y2:{level,stats}};store.set('lists',lists);store.set('active',active);store.set('prog',prog)}
 if(!bigKeys){bigKeys=bigs.map(g=>'y2:'+g);store.set('bigKeys',bigKeys)}
-function loadList(id){const l=lists.find(x=>x.id===id)||lists[0];active=l.id;raw=l.raw;words=parse(raw);const p=prog[active]||{};level=Math.min(p.level||0,words.length);stats=p.stats||{};stage='look';tries=0;known=[];tricky=false;store.set('active',active)}
-loadList(active);
+function loadList(id){warmChecked=false;if(typeof loadRecs==='function')loadRecs();const l=lists.find(x=>x.id===id)||lists[0];active=l.id;raw=l.raw;words=parse(raw);const p=prog[active]||{};level=Math.min(p.level||0,words.length);stats=p.stats||{};stage='look';tries=0;known=[];tricky=false;store.set('active',active)}
+const today=()=>{const d=new Date();return Math.floor((d-d.getTimezoneOffset()*60000)/864e5)};
+let days=store.get('days',[]),warmChecked=false,W=null,useRec=store.get('useRec',true),recURL={},curAudio=null;
+function streak(){const t=today();let d=days.includes(t)?t:t-1,n=0;while(days.includes(d)){n++;d--}return n}
+function showToast(h){const t=$('toast');t.innerHTML=h;t.classList.add('on');clearTimeout(showToast.k);showToast.k=setTimeout(()=>t.classList.remove('on'),5000)}
+function markDay(){const t=today();if(days.includes(t))return;days.push(t);days=days.slice(-90);store.set('days',days);const n=streak();
+  if(n>=5&&n%5===0){const i=got.length;got.push(i);sparkle.push(i);store.set('sparkle',sparkle);save();setTimeout(()=>{showToast(`${spk(sq(i),true)}<span>${n} days in a row! You won a sparkly squishy!</span>`);yay()},900)}
+  else if(n>1)setTimeout(()=>showToast(`<span>${n} days in a row! Keep it up!</span>`),900)}
+function revOf(){const p=prog[active]=prog[active]||{};return p.rev=p.rev||{}}
+function noteResult(w,first){const r=revOf(),t=today(),e=r[w]||{box:0,due:0,g:[]};
+  if(first){if(!e.g.includes(t))e.g.push(t);if(e.rv){e.box=Math.min(3,e.box+1);e.due=t+[1,2,4,7][e.box]}}
+  else{e.rv=1;e.box=0;e.due=t+1}
+  if(e.g.length>=3){e.m=1;e.rv=0}r[w]=e;store.set('prog',prog)}
+function dueList(){const r=revOf(),t=today();return words.filter(x=>{const e=r[x.w];return e&&e.rv&&!e.m&&e.due<=t}).sort((a,b)=>r[a.w].box-r[b.w].box).slice(0,4)}
+const recKey=w=>active+'|'+w.toLowerCase();
+function idb(){return new Promise((res,rej)=>{if(idb.db)return res(idb.db);try{const r=indexedDB.open('squishy-spelling',1);r.onupgradeneeded=()=>r.result.createObjectStore('rec');r.onsuccess=()=>{idb.db=r.result;res(idb.db)};r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
+async function idbDo(mode,fn){const db=await idb();return new Promise((res,rej)=>{const tx=db.transaction('rec',mode),st=tx.objectStore('rec'),q=fn(st);tx.oncomplete=()=>res(q&&q.result);tx.onerror=()=>rej(tx.error)})}
+async function loadRecs(){for(const u of Object.values(recURL))URL.revokeObjectURL(u);recURL={};try{const db=await idb();await new Promise(res=>{const q=db.transaction('rec').objectStore('rec').openCursor();q.onsuccess=()=>{const c=q.result;if(!c)return res();if(String(c.key).startsWith(active+'|'))recURL[c.key]=URL.createObjectURL(c.value);c.continue()};q.onerror=()=>res()})}catch(e){}}
+function playRec(w){const u=useRec&&recURL[recKey(w)];if(!u)return false;try{speechSynthesis.cancel()}catch(e){}try{if(curAudio)curAudio.pause();curAudio=new Audio(u);curAudio.play().catch(()=>{})}catch(e){return false}return true}
+function sayObj(x){if(!x)return;if(playRec(x.w))return;speak(x.s?`${x.w}. ${x.s} ${x.w}.`:`${x.w}. ${x.w}.`)}
+function sayW(w){sayObj(words.find(o=>o.w===w)||{w,s:''})}
+function parade(cls){const ids=got.slice(-4);const def=[0,1,2,12];while(ids.length<4)ids.unshift(def[ids.length]);
+  return `<div class="parade ${cls}" aria-hidden="true">${ids.map((d,k)=>`<span style="left:${8+k*24}%;animation-delay:calc(var(--dur) * -${k/4})"><i style="animation-delay:-${k*.11}s">${spk(sq(d),sparkle.includes(d))}</i></span>`).join('')}</div>`}
+loadList(active);loadRecs();
 function parse(t){return t.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const [w,...s]=l.split('|');return {w:w.trim(),s:s.join('|').trim()}}).filter(x=>x.w)}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
@@ -296,7 +349,7 @@ function soundTip(){const S=$('stage');if(!S||$('soundTip'))return;const p=docum
 const PREF=/natural|neural|online|premium|enhanced|libby|sonia|serena|kate|martha|stephanie|google uk english female/i;
 function voices(){try{return speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang))}catch(e){return []}}
 function pickVoice(){const vs=voices();if(voicePref){const v=vs.find(v=>v.name===voicePref);if(v)return v}const gb=vs.filter(v=>/en[-_]GB/i.test(v.lang));return gb.find(v=>PREF.test(v.name))||gb[0]||vs.find(v=>PREF.test(v.name))||vs[0]}
-function say(){const x=words[level];if(!x)return;speak(x.s?`${x.w}. ${x.s} ${x.w}.`:`${x.w}. ${x.w}.`)}
+function say(){sayObj(words[level])}
 function speak(t){const s=window.speechSynthesis;if(!s||!window.SpeechSynthesisUtterance){soundTip();return}
   try{if(s.speaking||s.pending)s.cancel();utt=new SpeechSynthesisUtterance(t);utt.rate=rate;utt.lang='en-GB';utt.volume=1;const v=pickVoice();if(v){utt.voice=v;utt.lang=v.lang}
   let started=false;utt.onstart=()=>{started=true;const tp=$('soundTip');if(tp)tp.remove()};utt.onerror=e=>{if(e.error!=='interrupted'&&e.error!=='canceled')soundTip()};
@@ -307,7 +360,14 @@ function tiles(w,cls=''){return `<div class="tiles">${[...w].map((ch,i)=>`<span 
 function compare(a,b){const n=Math.max(a.length,b.length);let h='';for(let i=0;i<n;i++){const x=a[i],y=b[i];if(y==null)h+=`<span class="tile miss">${esc(x)}</span>`;else if(x==null||!same(x,y))h+=`<span class="tile bad">${esc(y)}</span>`;else h+=`<span class="tile ok">${esc(y)}</span>`}return `<div class="tiles">${h}</div>`}
 function same(a,b){return ignoreCase?a.toLowerCase()===b.toLowerCase():a===b}
 
+const PSTAGES={look:'',write:'',type:'',wrong:'sad',right:'yay',prize:'yay',bigprize:'yay',warmintro:'',warm:'',warmfb:'',warmdone:'yay'};
 function render(){
+  if(stage==='look'&&!warmChecked&&testGame==null&&level<words.length){warmChecked=true;if((prog[active]||{}).warmDay!==today()&&dueList().length)stage='warmintro'}
+  renderInner();
+  const S=$('stage');if(stage in PSTAGES)S.insertAdjacentHTML('beforeend',parade(PSTAGES[stage]));
+  const n=streak(),t=today();$('streak').innerHTML=`<span class="sdays">${Array.from({length:7},(_,k)=>`<b class="${days.includes(t-6+k)?'on':''}"></b>`).join('')}</span><span>${n} day${n===1?'':'s'}</span>`;
+}
+function renderInner(){
   const S=$('stage'),x=words[level];
   {const cur=Math.min(level,Math.max(0,words.length-1)),gi=gOf(cur),all=level>=words.length,st=gi*GROUP,en=Math.min(words.length,st+GROUP),[t,b,d]=BLK[gi%BLK.length];
    const lv=Array.from({length:nGroups()},(_,g)=>{const [t2,b2,d2]=BLK[g%BLK.length],dn=all||g<gi;return `<span class="lvb ${dn?'done':g===gi?'now':''}"><span class="lvl ${dn?'done':''}" style="background:${b2};box-shadow:inset 0 9px 0 ${t2},inset 0 -6px 0 ${d2}">${g+1}</span>${esc(WN[g%WN.length])}</span>`}).join('');
@@ -318,6 +378,17 @@ function render(){
   $('shelf').innerHTML=got.length?got.map((i,k)=>`<div class="slot">${spk(sq(i),sparkle.includes(k))}${esc(SQ[i%SQ.length].n)}</div>`).join(''):'<div class="empty">Spell words right to win squishies!</div>';
   if(stage==='game'&&testGame!=null){GAMES[testGame](S);addSkip(S);return}
   if(!words.length){S.innerHTML=`<h2>No words yet</h2><p>Ask a grown-up to add this week's spellings.</p>`;return}
+  if(stage==='warmintro'){const d=dueList();S.innerHTML=`<div class="step">Warm-up</div><h2>Warm-up time!</h2><p>Let's check <b>${d.length}</b> tricky word${d.length>1?'s':''} from before. Spelling them again is how they stick in your brain!</p><div class="row"><button class="pink" id="wGo">Start the warm-up</button><button class="alt" id="wSkip">Skip for today</button></div>`;
+    $('wGo').onclick=()=>{W={ws:d,i:0,ok:0};stage='warm';render()};$('wSkip').onclick=()=>{revOf();prog[active].warmDay=today();store.set('prog',prog);stage='look';render()};return}
+  if(stage==='warm'){const x=W.ws[W.i];S.innerHTML=`<div class="step">Warm-up · Word ${W.i+1} of ${W.ws.length}</div><h2>Listen and spell</h2><button class="speak" id="wHear" style="font-size:20px;padding:14px 26px">${SPK} Hear the word</button><form id="wf" class="row" style="flex-direction:column;align-items:center"><input class="typein" id="wAns" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Type the word"><button class="pink" type="submit">Check!</button></form>`;
+    $('wHear').onclick=()=>sayObj(x);sayObj(x);$('wAns').focus();
+    $('wf').onsubmit=e=>{e.preventDefault();const v=$('wAns').value.trim();if(!v)return shake($('wAns'));const good=v.length===x.w.length&&[...v].every((c,i)=>same(c,x.w[i]));W.last=v;W.good=good;if(good){W.ok++;yay()}else beep(220,.25);noteResult(x.w,good);stage='warmfb';render()};return}
+  if(stage==='warmfb'){const x=W.ws[W.i],more=W.i+1<W.ws.length;S.innerHTML=W.good?`<div class="step">Warm-up</div><h2>Yes! You remembered it!</h2>${tiles(x.w,'ok')}<p>That word is getting stronger in your brain.</p>`:`<div class="step">Warm-up</div><div class="buddy"><div class="bsq">${sq(prizeId())}</div><div class="bubble"><b>Nearly!</b><br>This one is still tricky. We'll practise it again soon.</div></div>${compare(x.w,W.last)}<p>The word is:</p>${tiles(x.w)}${TRICKS[x.w.toLowerCase()]?`<div class="trick"><b>Memory trick:</b> ${TRICKS[x.w.toLowerCase()]}</div>`:''}`;
+    S.insertAdjacentHTML('beforeend',`<div class="row"><button id="wNext">${more?'Next word':'Finish the warm-up'}</button></div>`);
+    $('wNext').onclick=()=>{W.i++;stage=more?'warm':'warmdone';render()};if(W.good)confetti(S);return}
+  if(stage==='warmdone'){if(!W.paid){W.paid=1;revOf();prog[active].warmDay=today();store.set('prog',prog);got.push(got.length);markDay();save()}const i=got[got.length-1];
+    S.innerHTML=`<div class="step">Warm-up complete</div><h2>Warm-up done: ${W.ok} out of ${W.ws.length}!</h2><div class="big">${sq(i)}</div><p>You won <b>${esc(SQ[i%SQ.length].n)}</b> for warming up your spelling brain!</p><div class="row"><button class="pink" id="wDone">Start today's words</button></div>`;
+    $('wDone').onclick=()=>{W=null;stage='look';render();window.scrollTo(0,0)};confetti(S);return}
   if(stage==='testsetup'){const nl=nGroups(),cg=gOf(Math.min(level,Math.max(0,words.length-1)));
     S.innerHTML=`<div class="step">Spelling test</div><h2>Spelling test</h2><p>Just like a test at school! Listen to each word, then type it. There are no hints this time, and you'll see your score at the end.</p>
     <label style="display:flex;gap:8px;align-items:center;font-weight:800">Words to test <select id="tScope" style="font:700 16px Nunito,sans-serif;min-height:48px;padding:8px;border:3px solid var(--ink);border-radius:6px;max-width:100%"><option value="all">All ${words.length} words</option>${Array.from({length:nl},(_,g)=>`<option value="${g}" ${g===cg?'selected':''}>Level ${g+1}: ${esc(WN[g%WN.length])} (${Math.min(GROUP,words.length-g*GROUP)} words)</option>`).join('')}</select></label>
@@ -326,7 +397,7 @@ function render(){
     <div class="row"><button class="pink" id="tGo">Start the test</button><button class="alt" id="tBack">Back to the game</button></div>`;
     $('tBack').onclick=()=>{stage='look';render()};
     $('tGo').onclick=()=>{const v=$('tScope').value;let ws=v==='all'?words.slice():words.slice(+v*GROUP,+v*GROUP+GROUP);if($('tMix').checked)ws=shuf(ws);T={ws,i:0,ans:[],scope:v};stage='test';render()};return}
-  if(stage==='test'){const x=T.ws[T.i],n=T.ws.length,hear=()=>speak(x.s?`${x.w}. ${x.s} ${x.w}.`:`${x.w}. ${x.w}.`);
+  if(stage==='test'){const x=T.ws[T.i],n=T.ws.length,hear=()=>sayObj(x);
     S.innerHTML=`<div class="step">Spelling test · Word ${T.i+1} of ${n}</div><h2>Listen and spell</h2><div class="tiles" aria-hidden="true">${T.ws.map((_,k)=>`<span style="width:14px;height:14px;border-radius:3px;background:${k<T.i?'var(--grass)':k===T.i?'var(--pink)':'#e4d6c2'}"></span>`).join('')}</div>
     <button class="speak" id="tHear" style="font-size:20px;padding:14px 26px">${SPK} Hear the word</button>
     <form id="tf" class="row" style="flex-direction:column;align-items:center"><input class="typein" id="tAns" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Type the word"><div class="row"><button class="pink" type="submit">${T.i+1<n?'Next word':'Finish the test'}</button></div></form>
@@ -334,7 +405,7 @@ function render(){
     $('tHear').onclick=hear;$('tQuit').onclick=()=>{T=null;stage='look';render()};$('tAns').focus();hear();
     $('tf').onsubmit=e=>{e.preventDefault();const v=$('tAns').value.trim();if(!v){shake($('tAns'));$('tAns').focus();return}T.ans.push(v);pop();T.i++;if(T.i>=n){stage='testdone'}render()};return}
   if(stage==='testdone'){const n=T.ws.length,ok=T.ws.map((x,k)=>T.ans[k].length===x.w.length&&[...T.ans[k]].every((c,i)=>same(c,x.w[i]))),sc=ok.filter(Boolean).length,pct=sc/n,stars=pct===1?3:pct>=.7?2:pct>=.4?1:0;
-    if(!T.saved){T.saved=1;const p=prog[active]=prog[active]||{};p.tests=(p.tests||[]).concat({s:sc,n,d:new Date().toLocaleDateString('en-GB')}).slice(-10);store.set('prog',prog);if(pct===1){sparkle.push(got.length);store.set('sparkle',sparkle);got.push(got.length);save();T.prize=got[got.length-1]}}
+    if(!T.saved){T.saved=1;T.ws.forEach((x,k)=>noteResult(x.w,ok[k]));markDay();const p=prog[active]=prog[active]||{};p.tests=(p.tests||[]).concat({s:sc,n,d:new Date().toLocaleDateString('en-GB')}).slice(-10);store.set('prog',prog);if(pct===1){sparkle.push(got.length);store.set('sparkle',sparkle);got.push(got.length);save();T.prize=got[got.length-1]}}
     const msg=pct===1?'Full marks! You are a super speller!':pct>=.7?'Brilliant work! Just a few to practise.':pct>=.4?'Good effort! Practise the tricky ones and try again.':'Well done for trying! Practise these words and have another go.';
     const missed=T.ws.filter((_,k)=>!ok[k]);
     S.innerHTML=`<div class="step">Spelling test results</div><h2>You got ${sc} out of ${n}!</h2><div style="font-size:44px;letter-spacing:6px;color:var(--gold);text-shadow:2px 2px 0 var(--dirt2)">${'&#9733;'.repeat(stars)}<span style="color:#e4d6c2;text-shadow:none">${'&#9733;'.repeat(3-stars)}</span></div><p><b>${msg}</b></p>
@@ -360,7 +431,7 @@ function render(){
       if(boxes){if(ins.some(b=>!b.value.trim())){const em=ins.find(b=>!b.value.trim());shake(em);em.focus();return}v=[...x.w].map((ch,i)=>known[i]?ch:S.querySelector(`input[data-i="${i}"]`).value.trim()).join('')}
       else{v=$('ans').value.trim();if(!v)return}
       last=v;[...x.w].forEach((ch,i)=>{if(v[i]!=null&&same(v[i],ch))known[i]=true});
-      if(v.length===x.w.length&&[...v].every((c,i)=>same(c,x.w[i]))){stage='right';tricky=tries>0;stats[x.w]=tries;save();yay();if(tricky)setTimeout(()=>[1046,1318,1568,2093].forEach((f,i)=>beep(f,.15,i*.09)),500)}
+      if(v.length===x.w.length&&[...v].every((c,i)=>same(c,x.w[i]))){stage='right';tricky=tries>0;stats[x.w]=tries;noteResult(x.w,tries===0);markDay();save();yay();if(tricky)setTimeout(()=>[1046,1318,1568,2093].forEach((f,i)=>beep(f,.15,i*.09)),500)}
       else{stage='wrong';tries++;beep(220,.25)}render()};}
   else if(stage==='wrong'){const r=[...x.w].filter((ch,i)=>last[i]!=null&&same(last[i],ch)).length;
     const pep=tries>=2?'This is a tricky one. I\'ll light up the hard part for you!':['Tricky words make your brain stronger!','Every try helps you learn it. Let\'s have another go!','Mistakes help us learn. You\'ve got this!','Even super spellers need a few goes!'][Math.floor(Math.random()*4)];
@@ -591,7 +662,7 @@ function missingGame(S){
     $('rd').textContent=round+1;$('wd').innerHTML=[...w].map((c,i)=>i===gap?'<span class="tile hot">?</span>':`<span class="tile">${esc(c)}</span>`).join('');
     const right=w[gap].toLowerCase(),opts=new Set([right]),pref='aeiouyrlst';while(opts.size<3){const c=Math.random()<.6?pref[Math.floor(Math.random()*pref.length)]:'abcdefghijklmnopqrstuvwxyz'[Math.floor(Math.random()*26)];opts.add(c)}
     $('g').innerHTML=shuf([...opts]).map(c=>`<button class="tile" data-c="${c}" style="padding:0;color:var(--ink)">${c}</button>`).join('')}
-  $('hw').onclick=()=>speak(w);
+  $('hw').onclick=()=>sayW(w);
   const G=$('g');G.onclick=e=>{const b=e.target.closest('button');if(!b||$('g').dataset.lock)return;
     if(same(b.dataset.c,w[gap])){const t=$('wd').children[gap];t.className='tile ok';t.textContent=w[gap];b.classList.add('ok');tone('triangle',880,1320,.2);$('g').dataset.lock=1;round++;
       setTimeout(()=>{if(!live(G))return;delete G.dataset.lock;if(round>=4)win();else deal()},900)}
@@ -642,7 +713,7 @@ function whichGame(S){
   S.innerHTML=H('Which is right?','Only one of these is spelled correctly. Can you spot it? Word <b id="rd">1</b> of 4.')+`<div class="row"><button class="speak" type="button" id="hw">${SPK} Hear the word</button></div><div id="g" style="display:grid;gap:10px;width:min(100%,380px)"></div>`;
   function deal(){w=list[round];$('rd').textContent=round+1;const o=new Set([w]);let n=0;while(o.size<3&&n++<50){const m=misspell(w);if(m.toLowerCase()!==w.toLowerCase())o.add(m)}
     $('g').innerHTML=shuf([...o]).map(x=>`<button class="alt" data-ok="${x===w?1:0}" style="font:900 30px Nunito,sans-serif;letter-spacing:2px;min-height:64px">${esc(x)}</button>`).join('')}
-  $('hw').onclick=()=>speak(w);
+  $('hw').onclick=()=>sayW(w);
   const G=$('g');G.onclick=e=>{const b=e.target.closest('button');if(!b||$('g').dataset.lock)return;
     if(b.dataset.ok==='1'){b.style.background='#c6f2a8';tone('triangle',880,1320,.2);$('g').dataset.lock=1;round++;setTimeout(()=>{if(!live(G))return;delete G.dataset.lock;if(round>=4)win();else deal()},900)}
     else{buzz();shake(b);b.style.background='#ffc2c2';b.style.textDecoration='line-through'}};
@@ -675,10 +746,33 @@ $('gameBtns').innerHTML=GN.map((n,i)=>`<button class="alt" type="button" data-g=
 $('gameBtns').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(testGame==null)prevStage=stage==='game'?'look':stage;testGame=+b.dataset.g;stage='game';$('parent').classList.remove('on');render();window.scrollTo(0,0)};
 
 $('parentBtn').onclick=()=>{$('lvlSel').innerHTML=Array.from({length:nGroups()},(_,g)=>`<option value="${g}">Level ${g+1}: ${WN[g%WN.length]}</option>`).join('');$('lvlSel').value=String(gOf(Math.min(level,Math.max(0,words.length-1))));{const done=words.filter(x=>x.w in stats),first=done.filter(x=>!stats[x.w]),hard=done.filter(x=>stats[x.w]).sort((a,b)=>stats[b.w]-stats[a.w]);
+  {const r=revOf(),ms=words.filter(x=>r[x.w]&&r[x.w].m),rv=words.filter(x=>r[x.w]&&r[x.w].rv&&!r[x.w].m);$('reportR').innerHTML=`<b>${ms.length}</b> word${ms.length===1?'':'s'} mastered (right first time on 3 different days). Streak: <b>${streak()}</b> day${streak()===1?'':'s'} in a row.${rv.length?`<br>Words coming back for review: ${rv.map(x=>`<b>${esc(x.w)}</b>`).join(', ')}`:''}`}
   {const tl=(prog[active]?.tests||[]).slice(-3);$('reportT').innerHTML=tl.length?'Recent tests: '+tl.map(t=>`<b>${t.s}/${t.n}</b> (${esc(t.d)})`).join(', '):''}
-  $('report').innerHTML=done.length?`<p style="margin:0 0 6px"><b>${done.length}</b> of ${words.length} words spelled. <b>${first.length}</b> right first time, <b>${sparkle.length}</b> sparkly squishies.</p>${hard.length?`<p style="margin:0">Words that needed extra tries: ${hard.map(x=>`<b>${esc(x.w)}</b> (${stats[x.w]+1} goes)`).join(', ')}</p>`:'<p style="margin:0">Every word so far was right first time!</p>'}`:'No words spelled yet.'}fillVoices();$('rateIn').value=rate;$('rateOut').textContent=Math.round(rate*100)+'%';$('lowerChk').checked=ignoreCase;closeEditor();$('parent').classList.add('on')};
+  $('report').innerHTML=done.length?`<p style="margin:0 0 6px"><b>${done.length}</b> of ${words.length} words spelled. <b>${first.length}</b> right first time, <b>${sparkle.length}</b> sparkly squishies.</p>${hard.length?`<p style="margin:0">Words that needed extra tries: ${hard.map(x=>`<b>${esc(x.w)}</b> (${stats[x.w]+1} goes)`).join(', ')}</p>`:'<p style="margin:0">Every word so far was right first time!</p>'}`:'No words spelled yet.'}fillVoices();$('rateIn').value=rate;$('rateOut').textContent=Math.round(rate*100)+'%';$('lowerChk').checked=ignoreCase;$('useRecChk').checked=useRec;recCountTxt();closeEditor();$('parent').classList.add('on')};
 $('closeParent').onclick=()=>$('parent').classList.remove('on');
 $('saveWords').onclick=()=>{level=0;stage='look';tries=0;known=[];tricky=false;save();$('parent').classList.remove('on');render();window.scrollTo(0,0)};
+let ri=0,mr=null,mrStream=null,mrTimer=null;
+function recCountTxt(){const n=words.filter(x=>recURL[recKey(x.w)]).length;$('recCount').textContent=n?`${n} of ${words.length} words recorded`:'No recordings yet'}
+function drawRec(msg){const x=words[ri];if(!x)return;$('recWord').textContent=x.w;$('recSent').textContent=x.s||'';const has=!!recURL[recKey(x.w)];
+  $('recState').textContent=msg||(has?'Recorded ✓':'Not recorded yet');$('recState').style.color=has&&!msg?'#2a8a1a':'';$('recPlay').disabled=!has;$('recDel').disabled=!has;$('recPlay').style.opacity=$('recDel').style.opacity=has?1:.5;
+  $('recBtn').textContent=mr?'Stop':'Record';$('recProg').textContent=`Word ${ri+1} of ${words.length}`;recCountTxt()}
+function stopRec(){clearTimeout(mrTimer);if(mr&&mr.state!=='inactive')mr.stop()}
+$('recOpen').onclick=()=>{ri=Math.max(0,Math.min(level,words.length-1));$('recOv').classList.add('on');drawRec()};
+$('recClose').onclick=()=>{stopRec();$('recOv').classList.remove('on');recCountTxt()};
+$('recPrev').onclick=()=>{stopRec();ri=Math.max(0,ri-1);drawRec()};
+$('recNext').onclick=()=>{stopRec();ri=Math.min(words.length-1,ri+1);drawRec()};
+$('recPlay').onclick=()=>{const u=recURL[recKey(words[ri].w)];if(u){try{if(curAudio)curAudio.pause();curAudio=new Audio(u);curAudio.play().catch(()=>{})}catch(e){}}};
+$('recDel').onclick=async()=>{const k=recKey(words[ri].w);try{await idbDo('readwrite',st=>st.delete(k))}catch(e){}if(recURL[k]){URL.revokeObjectURL(recURL[k]);delete recURL[k]}drawRec('Deleted')};
+$('recBtn').onclick=async()=>{if(mr){stopRec();return}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){drawRec("Recording isn't available here. Open the game's website in Safari or Chrome to record.");return}
+  try{mrStream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){drawRec("The microphone isn't allowed here. Open the game's website and allow the microphone when asked.");return}
+  const chunks=[],k=recKey(words[ri].w);mr=new MediaRecorder(mrStream);mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  mr.onstop=async()=>{mrStream.getTracks().forEach(t=>t.stop());const blob=new Blob(chunks,{type:mr.mimeType||'audio/mp4'});mr=null;
+    if(blob.size<500){drawRec('That was too short. Try again.');return}
+    try{await idbDo('readwrite',st=>st.put(blob,k))}catch(e){drawRec("Couldn't save the recording on this device.");return}
+    if(recURL[k])URL.revokeObjectURL(recURL[k]);recURL[k]=URL.createObjectURL(blob);drawRec('Saved ✓');tone('triangle',880,1320,.15)};
+  mr.start();drawRec('Recording... say the word, the sentence, then the word again.');$('recState').style.color='#c0302a';mrTimer=setTimeout(stopRec,9000)};
+$('useRecChk').onchange=()=>{useRec=$('useRecChk').checked;store.set('useRec',useRec)};
 $('lowerChk').onchange=()=>{ignoreCase=$('lowerChk').checked;store.set('ic',ignoreCase)};
 /* ---------- list manager ---------- */
 let ed=null;
