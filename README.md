@@ -4,6 +4,24 @@ A spelling practice game for young children, set in a blocky pixel world where y
 
 The whole game is one file, `index.html`. Open it in any web browser. It needs no install, no server and no account.
 
+## Children and school years
+
+On first use, the child types their name, picks a squishy and chooses their school year:
+
+| School year | Age | Words |
+|---|---|---|
+| Year 1 | 5–6 | 45 common exception words |
+| Year 2 | 6–7 | 64 common exception words |
+| Years 3–4 | 7–9 | 104 statutory words, grouped by spelling pattern |
+| Years 5–6 | 9–11 | 100 statutory words, grouped by spelling pattern |
+
+The word lists come from the National Curriculum in England (English Appendix 1: Spelling). Every word has a child-friendly sentence that is read aloud.
+
+- Several children can have their own profile on one device, each with their own levels, squishies, streak and tests.
+- Difficulty follows the year: shorter spelling tests for younger children, faster bonus games for older ones, and older children can skip the writing step after level 2.
+- The quick spelling test uses words the child has reached in their year, plus 2 revision words from the year before.
+- **Back up or restore** in Grown-ups turns a child's progress into a code to keep safe or move to another device.
+
 ## How it works
 
 Each word goes through three steps:
